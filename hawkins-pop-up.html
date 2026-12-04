@@ -1,0 +1,4647 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hawkins pop-up</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400..700&display=swap" rel="stylesheet" />
+    <style>
+/* ---------- tokens ---------- */
+
+:root {
+  /* paper and ink */
+  --paper: #f6efe1;
+  --ink: #1f2440;
+
+  /* watercolour washes: woods and neutrals */
+  --wash-wood: #b98a5e;
+  --wash-umber: #5e3d2b;
+  --wash-coal: #2c2a31;
+  --wash-cream: #efe0bf;
+  --wash-ash: #9a9aa6;
+  --wash-fog: #c7ccd4;
+
+  /* greens */
+  --wash-sage: #9db39a;
+  --wash-olive: #8c8f4a;
+  --wash-moss: #5d7a4e;
+  --wash-leaf: #7fa65a;
+  --wash-green: #4f9a5b;
+
+  /* warm colours */
+  --wash-mustard: #d9a93f;
+  --wash-yellow: #f0cb4c;
+  --wash-orange: #e08a3c;
+  --wash-rust: #a4462f;
+  --wash-red: #c8372f;
+  --wash-rose: #d98c8c;
+  --wash-maroon: #7d2638;
+
+  /* cool colours */
+  --wash-sky: #9fb6cf;
+  --wash-blue: #3f66c9;
+  --wash-purple: #5b4a94;
+  --wash-night: #232b4d;
+
+  /* the upside down */
+  --vine: #261722;
+  --vine-sheen: #7a5a72;
+  --spore: #e9dccb;
+  --web: #bfa67e;
+
+  /* light */
+  --star: #fff4cf;
+  --glow-warm: #ffb648;
+  --glow-cool: #e4f3ff;
+
+  /* christmas lights */
+  --bulb-red: #ff4d4f;
+  --bulb-orange: #ff9d2e;
+  --bulb-cyan: #35c9e8;
+  --bulb-blue: #4a7dff;
+  --bulb-white: #fff1c9;
+
+  /* page */
+  --bg: #ebe3d3;
+  --bg-upside: #1b0f14;
+  --text: #2a2540;
+  --text-soft: #6b6478;
+  --text-on-dark: #efe4d2;
+  --text-soft-on-dark: #b9a6a6;
+  --book-shadow: #3b2a1e;
+
+  --font-hand: 'Caveat', cursive;
+  --font-body: system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #17141c;
+    --text: #efe4d2;
+    --text-soft: #a99fb3;
+    --book-shadow: #000000;
+  }
+}
+
+/* ---------- page ---------- */
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  overflow: hidden;
+  transition:
+    background-color 1.2s var(--ease),
+    color 1.2s var(--ease);
+  --fg: var(--text);
+  --fg-soft: var(--text-soft);
+}
+
+body[data-upside='true'] {
+  background: var(--bg-upside);
+  --fg: var(--text-on-dark);
+  --fg-soft: var(--text-soft-on-dark);
+}
+
+.stage {
+  position: fixed;
+  inset: 0;
+}
+
+#scene {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  touch-action: none;
+}
+
+body[data-open='true'] #scene {
+  cursor: grab;
+}
+
+body[data-open='true'] #scene:active {
+  cursor: grabbing;
+}
+
+.loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 0 var(--space-4);
+  font-family: var(--font-hand);
+  font-size: 28px;
+  text-align: center;
+  color: var(--text-soft);
+  pointer-events: none;
+}
+
+body[data-ready='true'] .loading {
+  display: none;
+}
+
+/* a drawing laid flat for inspection: see popup.peek in main.js */
+#peek {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(98vw, 98vh);
+  height: min(98vw, 98vh);
+  z-index: 5;
+}
+
+/* ---------- caption ---------- */
+
+.caption {
+  position: absolute;
+  left: 50%;
+  bottom: var(--space-6);
+  transform: translateX(-50%);
+  width: min(560px, calc(100% - 2 * var(--space-4)));
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s var(--ease);
+}
+
+body[data-open='true'] .caption {
+  opacity: 1;
+}
+
+.caption.is-in {
+  animation: caption-in 0.6s var(--ease);
+}
+
+@keyframes caption-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 6px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+.caption-title {
+  margin: 0;
+  font-family: var(--font-hand);
+  font-weight: 700;
+  font-size: clamp(30px, 5vw, 44px);
+  line-height: 1;
+  color: var(--fg);
+}
+
+.caption-mood {
+  margin: var(--space-2) 0 0;
+  font-family: var(--font-hand);
+  font-size: clamp(18px, 2.6vw, 24px);
+  color: var(--fg-soft);
+}
+
+/* ---------- controls ---------- */
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+.nav {
+  position: absolute;
+  top: 50%;
+  width: 64px;
+  height: 44px;
+  padding: var(--space-2);
+  border: 0;
+  background: none;
+  color: var(--fg);
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-50%);
+  transition:
+    opacity 0.3s var(--ease),
+    transform 0.2s var(--ease);
+}
+
+.nav svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.nav-prev {
+  left: max(var(--space-4), 6vw);
+}
+
+.nav-next {
+  right: max(var(--space-4), 6vw);
+}
+
+.nav:hover:not(:disabled) {
+  transform: translateY(-50%) scale(1.08);
+}
+
+.nav:disabled {
+  opacity: 0.2 !important;
+  cursor: default;
+}
+
+body[data-open='true'] .nav {
+  opacity: 0.85;
+  pointer-events: auto;
+}
+
+@media (max-width: 640px) {
+  .nav {
+    top: auto;
+    bottom: 120px;
+    transform: none;
+  }
+  .nav:hover:not(:disabled) {
+    transform: scale(1.08);
+  }
+}
+</style>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+          "roughjs": "https://cdn.jsdelivr.net/npm/roughjs@4.6.6/bundled/rough.esm.js"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <main class="stage">
+      <canvas id="scene" aria-label="A pop-up book of Hawkins. Five rooms fold out one at a time."></canvas>
+
+      <p class="loading">drawing Hawkins…</p>
+
+      <div class="caption" id="caption" aria-live="polite">
+        <p class="caption-title" id="title"></p>
+        <p class="caption-mood" id="mood"></p>
+      </div>
+
+      <button class="nav nav-prev" id="prev" type="button" aria-label="Previous room">
+        <svg viewBox="0 0 48 32" aria-hidden="true"><path d="M44 16.5 C 32 15, 18 17.5, 5 16" /><path d="M14 7 L 4.5 16 L 14.5 25" /></svg>
+      </button>
+      <button class="nav nav-next" id="next" type="button" aria-label="Next room">
+        <svg viewBox="0 0 48 32" aria-hidden="true"><path d="M4 16 C 16 17.5, 30 15, 43 16.5" /><path d="M34 7 L 43.5 16.5 L 33.5 25" /></svg>
+      </button>
+    </main>
+    <script>
+      // If the book cannot load (no connection for three.js, no WebGL), say so on the page
+      // instead of leaving "drawing…" up for ever. A failed font or stylesheet is not fatal.
+      const loadFailed = (event) => {
+        const from = event.target;
+        if (document.body.dataset.ready || (from instanceof Element && from.tagName !== 'SCRIPT')) return;
+        document.querySelector('.loading').textContent = "couldn't load the book. check your connection, then reload.";
+      };
+      window.addEventListener('error', loadFailed, true);
+      window.addEventListener('unhandledrejection', loadFailed);
+    </script>
+    <script type="module">
+import rough from 'roughjs';
+import * as THREE from 'three';
+
+// ---- src/fold.js
+const __fold = (() => {
+// Geometry of the pop-up book.
+//
+// Pages hinge on one vertical spine at the origin. Page i sits at angle phi[i],
+// measured from +x towards +z. Room p is the wedge between page p and page p+1:
+// the two pages are its walls, and its floor is a square creased on the diagonal
+// that lies flat at 90° and rises like a tent as the walls close.
+
+const N = 5; // rooms
+const L = 1; // page width, spine to outer edge
+const H = 1; // page height
+// How high the camera sits when it looks into an open room (radians above the table).
+// The pop-up cards are drawn for exactly this view, so they share the constant.
+const CAMERA_ELEVATION = 0.5;
+const RIGHT = Math.PI / 2;
+const SHUT = 0.02; // a shut room's pages stand this far apart (radians): the thickness of its pop-ups
+
+const clamp01 = (x) => Math.min(1, Math.max(0, x));
+const smooth = (x) => {
+  const t = clamp01(x);
+  return t * t * (3 - 2 * t);
+};
+const lerp = (a, b, t) => a + (b - a) * t;
+
+const dirOf = (a) => [Math.cos(a), 0, Math.sin(a)];
+
+/**
+ * Page angles for a focus position f (0..N-1, continuous) and openness (0..1).
+ * Only the focused room stands open, at a right angle (any wider and its floor would
+ * tear); every other room stays shut in the stacks either side of it, so nothing of
+ * theirs shows. Between two rooms one shuts as the other opens: turning to the next
+ * room is turning one page.
+ */
+function pageAngles(f, open) {
+  const phi = [0];
+  for (let i = 0; i < N; i++) {
+    phi.push(phi[i] + lerp(SHUT, RIGHT, smooth(1 - Math.abs(i - f))) * open);
+  }
+  // A closed book still has thickness: fan the stack very slightly.
+  for (let i = 0; i <= N; i++) phi[i] += i * 0.012 * (1 - open);
+  return phi;
+}
+
+/** The angle to look along: the bisector of the focused room, blended between rooms. */
+function focusAngle(phi, f) {
+  const i0 = Math.max(0, Math.min(N - 2, Math.floor(f)));
+  const t = clamp01(f - i0);
+  const a = (phi[i0] + phi[i0 + 1]) / 2;
+  const b = (phi[i0 + 1] + phi[i0 + 2]) / 2;
+  return lerp(a, b, t);
+}
+
+/**
+ * Tip of the creased floor between walls at angles a and b.
+ * It is the point L√2 from the spine and L from each wall's outer corner,
+ * so with walls θ apart it sits L / cos(θ/2) out and √(2L² − that²) up.
+ */
+function floorApex(a, b) {
+  const th = Math.min(b - a, RIGHT);
+  const u = dirOf((a + b) / 2);
+  const out = L / Math.cos(th / 2);
+  const up = Math.sqrt(Math.max(0, 2 * L * L - out * out));
+  return [u[0] * out, up, u[2] * out];
+}
+return { N, L, H, CAMERA_ELEVATION, RIGHT, clamp01, smooth, lerp, dirOf, pageAngles, focusAngle, floorApex };
+})();
+
+// ---- src/sketch.js
+const __sketch = (() => {
+// A small hand-drawn 2D renderer.
+//
+// Every surface is drawn into separate layers that the paper shader combines:
+//   ink   – pen line work, always visible
+//   wash  – watercolour, revealed as a room comes to the front
+//   mask  – the paper shape, only for cut-out cards
+// All coordinates are in a 0..100 square, y pointing down.
+//
+// Every straight pen stroke is shaped by rough.js, which draws the way a hand does:
+// lines that bow, waver and miss the corners they were aimed at.
+
+
+
+// How the pen and the brush behave, in wall units (a wall is 100 wide).
+const PEN = 1.25; // every ink width is multiplied by this: a soft, slightly blunt pen
+const WOBBLE = 0.34; // how far a stroke may stray from where it was aimed
+const REACH = 30; // the longest line drawn in one go; longer ones are restated in pieces
+const SWEEP = 17; // how far the pen travels in one hatching stroke
+const SLIP = 0.8; // how far the colour, laid on after the ink, lands off the line
+const DEG = 180 / Math.PI;
+// A stroke is pressed lightly, normally or hard: [width, darkness] for each.
+const PRESSURE = [
+  [0.8, 0.66],
+  [1, 0.94],
+  [1.12, 1.2],
+];
+
+function rng(seed) {
+  let s = seed >>> 0;
+  return () => {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const makeCanvas = (n) => Object.assign(document.createElement('canvas'), { width: n, height: n });
+
+/** Where parallel lines running along (dx, dy), about `gap` apart, cross a shape:
+ *  [from, to, across] for each crossing, measured along and across the lines. */
+function scan(pts, dx, dy, gap, rand) {
+  const q = pts.map(([x, y]) => [x * dx + y * dy, y * dx - x * dy]);
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (const [, t] of q) {
+    lo = Math.min(lo, t);
+    hi = Math.max(hi, t);
+  }
+  const spans = [];
+  for (let t = lo + gap * rand(); t < hi; t += gap * (0.78 + 0.44 * rand())) {
+    const hits = [];
+    q.forEach(([s1, t1], i) => {
+      const [s2, t2] = q[(i + 1) % q.length];
+      if (t1 <= t !== t2 <= t) hits.push(s1 + ((t - t1) / (t2 - t1)) * (s2 - s1));
+    });
+    hits.sort((a, b) => a - b);
+    for (let i = 0; i + 1 < hits.length; i += 2) spans.push([hits[i], hits[i + 1], t]);
+  }
+  return spans;
+}
+
+/** Twice a shape's area over its outline: about how thick it is at its thinnest. */
+function thickness(pts) {
+  let area = 0;
+  let around = 0;
+  pts.forEach(([x, y], i) => {
+    const [nx, ny] = pts[(i + 1) % pts.length];
+    area += x * ny - nx * y;
+    around += Math.hypot(nx - x, ny - y);
+  });
+  return Math.abs(area) / (around || 1);
+}
+
+/** The outline with a point at least every `step`, so a drift can bend its straight runs too. */
+function densify(pts, step) {
+  const out = [];
+  pts.forEach(([x, y], i) => {
+    const [nx, ny] = pts[(i + 1) % pts.length];
+    const n = Math.max(1, Math.ceil(Math.hypot(nx - x, ny - y) / step));
+    for (let k = 0; k < n; k++) out.push([x + ((nx - x) * k) / n, y + ((ny - y) * k) / n]);
+  });
+  return out;
+}
+
+class Sketch {
+  // zoom: how much larger than life the drawing is. A wall is drawn at 1; a cut-out fills
+  // its own card, so its pens, wobble and hatching are scaled up to stay the same size on
+  // the page as everything else. unit (room units per object unit) lets Iso.fit work it out.
+  constructor(size, seed, pal, { mask = false, zoom = 1, unit = 0 } = {}) {
+    this.k = size / 100;
+    this.rand = rng(seed); // where things go: the rooms draw on this
+    this.hand = rng(seed ^ 0x5bd1e995); // how each stroke wavers: kept apart, so restyling moves nothing
+    this.pal = pal;
+    this.zoom = zoom;
+    this.unit = unit;
+    this.inkCanvas = makeCanvas(size);
+    this.washCanvas = makeCanvas(size);
+    this.maskCanvas = mask ? makeCanvas(size) : null;
+    this.ci = this.inkCanvas.getContext('2d');
+    this.cw = this.washCanvas.getContext('2d');
+    this.cm = this.maskCanvas ? this.maskCanvas.getContext('2d') : null;
+    for (const c of [this.ci, this.cw, this.cm]) {
+      if (!c) continue;
+      c.lineCap = 'round';
+      c.lineJoin = 'round';
+    }
+    this.gen = rough.generator();
+    // the colour goes on after the ink and lands a little off it, the same way across the sheet
+    const t = this.hr(0, Math.PI * 2);
+    this.slip = [Math.cos(t) * SLIP * zoom, Math.sin(t) * SLIP * zoom];
+  }
+
+  /** Draw everything that follows mirrored left to right ('h'), or back to normal (null). */
+  mirror(mode) {
+    const n = this.k * 100;
+    const m = mode === 'h' ? [-1, 0, 0, 1, n, 0] : [1, 0, 0, 1, 0, 0];
+    for (const c of [this.ci, this.cw, this.cm]) if (c) c.setTransform(...m);
+  }
+
+  r(a = 0, b = 1) {
+    return a + (b - a) * this.rand();
+  }
+  j(a) {
+    return (this.rand() - 0.5) * 2 * a;
+  }
+  pick(list) {
+    return list[Math.floor(this.rand() * list.length)];
+  }
+  X(v) {
+    return v * this.k;
+  }
+
+  hr(a = 0, b = 1) {
+    return a + (b - a) * this.hand();
+  }
+  hj(a) {
+    return (this.hand() - 0.5) * 2 * a;
+  }
+  /** A fresh seed for rough.js, so the book is drawn the same way every time. */
+  stamp() {
+    return 1 + Math.floor(this.hand() * 2147483646);
+  }
+
+  trace(c, pts, jit = 0, close = true) {
+    c.beginPath();
+    pts.forEach(([x, y], i) => {
+      const px = this.X(jit ? x + this.hj(jit) : x);
+      const py = this.X(jit ? y + this.hj(jit) : y);
+      if (i) c.lineTo(px, py);
+      else c.moveTo(px, py);
+    });
+    if (close) c.closePath();
+  }
+
+  ellipsePts(cx, cy, rx, ry, n = 32, a0 = 0, a1 = Math.PI * 2) {
+    const pts = [];
+    for (let i = 0; i <= n; i++) {
+      const t = a0 + ((a1 - a0) * i) / n;
+      pts.push([cx + Math.cos(t) * rx, cy + Math.sin(t) * ry]);
+    }
+    return pts;
+  }
+
+  /** Push a run of points off course the way a hand drifts: slowly, never point by point. */
+  waver(pts, amp) {
+    const fx = this.hr(0.3, 0.55) / this.zoom;
+    const fy = this.hr(0.3, 0.55) / this.zoom;
+    const px = this.hr(0, 6.28);
+    const py = this.hr(0, 6.28);
+    let s = 0;
+    return pts.map(([x, y], i) => {
+      if (i) s += Math.hypot(x - pts[i - 1][0], y - pts[i - 1][1]);
+      return [this.X(x + amp * Math.sin(s * fx + px)), this.X(y + amp * Math.sin(s * fy + py))];
+    });
+  }
+
+  /** Add one hand-drawn straight stroke to the path being built on a layer. */
+  dash(c, x1, y1, x2, y2, wob = 1) {
+    const shape = this.gen.line(this.X(x1), this.X(y1), this.X(x2), this.X(y2), {
+      roughness: wob,
+      bowing: 1.2,
+      maxRandomnessOffset: this.X(WOBBLE * this.zoom),
+      disableMultiStroke: true,
+      seed: this.stamp(),
+    });
+    for (const { op, data } of shape.sets[0].ops) {
+      if (op === 'move') c.moveTo(data[0], data[1]);
+      else if (op === 'bcurveTo') c.bezierCurveTo(...data);
+      else c.lineTo(data[0], data[1]);
+    }
+  }
+
+  /** A straight line: one stroke, or a few that overlap where the hand picked up again. */
+  stroke(c, x1, y1, x2, y2, { w, a, wob, color, passes }) {
+    const z = this.zoom;
+    const len = Math.hypot(x2 - x1, y2 - y1) || 1;
+    const dx = (x2 - x1) / len;
+    const dy = (y2 - y1) / len;
+    const over = Math.min(z, len * 0.04) * wob;
+    c.strokeStyle = color;
+    for (let p = 0; p < passes; p++) {
+      const parts = wob ? Math.max(1, Math.round((len / (REACH * z)) * this.hr(0.8, 1.2))) : 1;
+      c.globalAlpha = Math.min(1, a * (p ? 0.5 : 1));
+      let from = -this.hr(0, over);
+      for (let i = 1; i <= parts; i++) {
+        const to = i < parts ? (len * (i + this.hj(0.18))) / parts : len + this.hr(0, over);
+        const lap = i < parts ? this.hr(0.3, 1.2) * z : 0;
+        c.lineWidth = this.X(w * z * (p ? 0.7 : 1) * this.hr(0.85, 1.15));
+        c.beginPath();
+        this.dash(c, x1 + dx * from, y1 + dy * from, x1 + dx * (to + lap), y1 + dy * (to + lap), wob * (p ? 1.5 : 1));
+        c.stroke();
+        from = to;
+      }
+    }
+    c.globalAlpha = 1;
+  }
+
+  /** Fill a shape with separate strokes, laid down in rows one sweep of the wrist long.
+   *  Each row ends raggedly where the next begins, and no two strokes are pressed alike. */
+  hachure(c, pts, color, { slant, gap, tip, a }) {
+    const z = this.zoom;
+    const t = -(slant + this.hj(5) + 90) / DEG; // the way the strokes run
+    const dx = Math.cos(t);
+    const dy = Math.sin(t);
+    const sweep = SWEEP * z;
+    const shift = this.hr(0, sweep);
+    const strokes = PRESSURE.map(() => []);
+    for (const [from, to, across] of scan(pts, dx, dy, gap * z, this.hand)) {
+      let s = from;
+      while (s < to) {
+        let end = (Math.floor((s - shift) / sweep) + 1) * sweep + shift + this.hj(sweep * 0.16);
+        if (end - s < sweep * 0.3) end += sweep;
+        if (end > to - sweep * 0.3) end = to;
+        const start = s > from ? s - this.hr(-0.4, 0.8) * z : s;
+        strokes[Math.floor(this.hand() * PRESSURE.length)].push([start, end, across]);
+        s = end;
+      }
+    }
+    c.strokeStyle = color;
+    PRESSURE.forEach(([width, dark], i) => {
+      c.globalAlpha = Math.min(1, a * dark);
+      c.lineWidth = this.X(tip * z * width);
+      c.beginPath();
+      for (const [s1, s2, across] of strokes[i]) {
+        this.dash(c, s1 * dx - across * dy, s1 * dy + across * dx, s2 * dx - across * dy, s2 * dy + across * dx, 1.2);
+      }
+      c.stroke();
+    });
+    c.globalAlpha = 1;
+  }
+
+  /* ---------- ink ---------- */
+
+  /** A sketched pen line: bowed, missing its ends a little, then restated with a lighter stroke. */
+  line(x1, y1, x2, y2, { w = 0.32, a = 0.92, wob = 1, color = this.pal.ink, passes = 2 } = {}) {
+    this.stroke(this.ci, x1, y1, x2, y2, { w: w * PEN, a, wob, color, passes });
+  }
+
+  poly(pts, { closed = true, ...o } = {}) {
+    const n = closed ? pts.length : pts.length - 1;
+    for (let i = 0; i < n; i++) {
+      const [x1, y1] = pts[i];
+      const [x2, y2] = pts[(i + 1) % pts.length];
+      this.line(x1, y1, x2, y2, o);
+    }
+  }
+
+  rect(x, y, w, h, o = {}) {
+    this.poly(
+      [
+        [x, y],
+        [x + w, y],
+        [x + w, y + h],
+        [x, y + h],
+      ],
+      o,
+    );
+  }
+
+  /** A smooth freehand curve through the points, restated with a lighter stroke that drifts off it. */
+  path(pts, { closed = false, w = 0.3, a = 0.92, color = this.pal.ink, passes = 2, jit = 0.12 } = {}) {
+    const c = this.ci;
+    const z = this.zoom;
+    const run = closed ? [...pts, pts[0]] : pts;
+    c.strokeStyle = color;
+    for (let p = 0; p < passes; p++) {
+      const q = this.waver(run, jit * 2.2 * z * (p ? 1.6 : 1));
+      c.globalAlpha = Math.min(1, a * (p ? 0.5 : 1));
+      c.lineWidth = this.X(w * PEN * z * (p ? 0.7 : 1));
+      c.beginPath();
+      c.moveTo(q[0][0], q[0][1]);
+      for (let i = 1; i < q.length - 1; i++) {
+        const mx = (q[i][0] + q[i + 1][0]) / 2;
+        const my = (q[i][1] + q[i + 1][1]) / 2;
+        c.quadraticCurveTo(q[i][0], q[i][1], mx, my);
+      }
+      const e = q[q.length - 1];
+      c.lineTo(e[0], e[1]);
+      c.stroke();
+    }
+    c.globalAlpha = 1;
+  }
+
+  /** A hand-drawn ellipse that overshoots its start, like a quick pen loop. */
+  ellipse(cx, cy, rx, ry, o = {}) {
+    const ph = this.hr(0, 6.28);
+    const s = this.hr(0, 6.28);
+    const turn = Math.PI * 2 * (1.04 + this.hr(0, 0.06));
+    const pts = [];
+    for (let i = 0; i <= 40; i++) {
+      const t = s + (turn * i) / 40;
+      const k = 1 + 0.03 * Math.sin(t * 2 + ph);
+      pts.push([cx + Math.cos(t) * rx * k, cy + Math.sin(t) * ry * k]);
+    }
+    this.path(pts, { jit: 0.06, ...o });
+  }
+
+  /** Pen shading: a patch of hatching, every stroke drawn separately. angle is the way the strokes run. */
+  hatchPoly(pts, { angle = -0.9, gap = 1.5, a = 0.3, w = 0.16, color = this.pal.ink } = {}) {
+    this.hachure(this.ci, pts, color, { slant: -angle * DEG - 90, gap, tip: w * PEN, a });
+  }
+
+  /** A solid ink shape. */
+  fill(pts, color = this.pal.ink, a = 1) {
+    const c = this.ci;
+    c.globalAlpha = a;
+    c.fillStyle = color;
+    this.trace(c, pts);
+    c.fill();
+    c.globalAlpha = 1;
+  }
+
+  text(str, x, y, size, { align = 'center', a = 0.95, color = this.pal.ink, rot = 0, weight = 600 } = {}) {
+    const c = this.ci;
+    c.save();
+    c.globalAlpha = a;
+    c.fillStyle = color;
+    c.font = `${weight} ${this.X(size)}px Caveat`;
+    c.textAlign = align;
+    c.textBaseline = 'middle';
+    c.translate(this.X(x), this.X(y));
+    c.rotate(rot + this.hj(0.02));
+    c.fillText(str, 0, 0);
+    c.restore();
+  }
+
+  /* ---------- wash ---------- */
+
+  /** Watercolour: a flat wash laid on after the ink, so it lands a little off the line, its edge
+   *  drifting the way a brush's does. The paper shader turns it into paint.
+   *  a and layers say how heavily it is laid on; bleed, how loosely it keeps to the shape. */
+  washPoly(pts, color, { a = 0.55, bleed = 0.5, layers = 3 } = {}) {
+    const c = this.cw;
+    const z = this.zoom;
+    // going over a colour again builds it up, a little less each time
+    const depth = Math.min(1, layers > 1 ? 1 - (1 - (a * 1.3) / layers) ** layers : a * 1.3);
+    // a small patch slips less, or its colour would miss it altogether
+    const s = Math.min(1, Math.max(0.22, thickness(pts) / z / 2.5));
+    const [sx, sy] = this.slip;
+    const edge = this.waver(densify(pts.map(([x, y]) => [x + sx * s, y + sy * s]), 1.5 * z), (0.08 + bleed * 0.5) * z);
+    c.save();
+    c.globalCompositeOperation = 'multiply'; // where washes overlap they darken, as paint does
+    c.globalAlpha = depth;
+    c.fillStyle = color;
+    c.beginPath();
+    edge.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
+    c.fill();
+    c.restore();
+  }
+
+  washRect(x, y, w, h, color, o) {
+    this.washPoly(
+      [
+        [x, y],
+        [x + w, y],
+        [x + w, y + h],
+        [x, y + h],
+      ],
+      color,
+      o,
+    );
+  }
+
+  washEllipse(cx, cy, rx, ry, color, o = {}) {
+    this.washPoly(this.ellipsePts(cx, cy, rx, ry, 28), color, { bleed: Math.min(0.4, rx * 0.06), ...o });
+  }
+
+  dot(x, y, r, color, a = 1) {
+    const c = this.cw;
+    c.globalAlpha = a;
+    c.fillStyle = color;
+    c.beginPath();
+    c.arc(this.X(x), this.X(y), this.X(r), 0, Math.PI * 2);
+    c.fill();
+    c.globalAlpha = 1;
+  }
+
+  /** A coloured stroke in the wash: crayon, thread, a painted stripe. Shows only once a room is revealed. */
+  washPath(pts, color, { w = 0.6, a = 0.8, closed = false, jit = 0.05 } = {}) {
+    const c = this.cw;
+    c.save();
+    c.globalCompositeOperation = 'multiply';
+    c.strokeStyle = color;
+    c.globalAlpha = a;
+    c.lineWidth = this.X(w);
+    this.trace(c, pts, jit, closed);
+    c.stroke();
+    c.restore();
+  }
+
+  /** A soft-edged pool of light or colour in the wash. */
+  glow(cx, cy, rx, ry, color, a = 0.5) {
+    const c = this.cw;
+    c.fillStyle = color; // lets the canvas turn any token into #rrggbb
+    const rgb = [1, 3, 5].map((i) => parseInt(c.fillStyle.slice(i, i + 2), 16)).join(', ');
+    const r = this.X(rx);
+    c.save();
+    c.translate(this.X(cx), this.X(cy));
+    c.scale(1, ry / rx);
+    const g = c.createRadialGradient(0, 0, 0, 0, 0, r);
+    g.addColorStop(0, `rgba(${rgb}, ${a})`);
+    g.addColorStop(1, `rgba(${rgb}, 0)`);
+    c.fillStyle = g;
+    c.beginPath();
+    c.arc(0, 0, r, 0, Math.PI * 2);
+    c.fill();
+    c.restore();
+  }
+
+  /* ---------- layering ---------- */
+
+  /** Clear ink and wash under a shape so whatever is drawn next sits on top. */
+  cover(pts) {
+    for (const c of [this.ci, this.cw]) {
+      c.save();
+      c.globalCompositeOperation = 'destination-out';
+      c.globalAlpha = 1;
+      this.trace(c, pts);
+      c.fill();
+      c.restore();
+    }
+  }
+
+  /** The paper under a shape, with a margin wide enough to hold its outline. */
+  maskPoly(pts, pad = 0.9) {
+    const c = this.cm;
+    if (!c) return;
+    c.fillStyle = this.pal.paper;
+    c.strokeStyle = this.pal.paper;
+    c.lineWidth = this.X(pad * (0.5 + this.zoom * 0.84));
+    this.trace(c, pts);
+    c.fill();
+    c.stroke();
+  }
+
+  maskPath(pts, w = 1.6) {
+    const c = this.cm;
+    if (!c) return;
+    c.strokeStyle = this.pal.paper;
+    c.lineWidth = this.X(w * (0.5 + this.zoom * 0.5));
+    this.trace(c, pts, 0, false);
+    c.stroke();
+  }
+}
+return { rng, Sketch };
+})();
+
+// ---- src/iso.js
+const __iso = (() => {
+// Drawing solid-looking objects on flat pop-up cards.
+//
+// A card stands parallel to one wall of its room, like a layer in a real carousel book.
+// The object is drawn in the camera's own projection onto that card: every point is slid
+// along the line of sight until it hits the card. From the reading position the flat
+// drawing therefore lines up exactly with where the solid object would be.
+//
+// Object axes: x runs along the wall (away from the spine), y runs out from the wall
+// into the room, z is up. The card sits on the object's front face (y = D), so anything
+// further back lands higher and further along on the card.
+// Draw back to front: each face covers what is behind it.
+
+const { CAMERA_ELEVATION } = __fold;
+
+// Sliding one unit back towards the wall also moves a point this far up the card.
+const RISE = Math.SQRT2 * Math.tan(CAMERA_ELEVATION);
+
+function lowerArc(ring) {
+  let iMin = 0;
+  let iMax = 0;
+  ring.forEach((p, i) => {
+    if (p[0] < ring[iMin][0]) iMin = i;
+    if (p[0] > ring[iMax][0]) iMax = i;
+  });
+  const n = ring.length;
+  const fwd = [];
+  const back = [];
+  for (let i = iMin; ; i = (i + 1) % n) {
+    fwd.push(ring[i]);
+    if (i === iMax) break;
+  }
+  for (let i = iMin; ; i = (i - 1 + n) % n) {
+    back.push(ring[i]);
+    if (i === iMax) break;
+  }
+  const meanY = (a) => a.reduce((s, p) => s + p[1], 0) / a.length;
+  return meanY(fwd) > meanY(back) ? fwd : back;
+}
+
+class Iso {
+  constructor(sk, ox, oy, s, D) {
+    this.sk = sk;
+    this.ox = ox;
+    this.oy = oy;
+    this.s = s;
+    this.D = D;
+  }
+
+  /** Fit a W (along the wall) × D (deep) footprint, Ht tall, into the card, standing on its bottom edge. */
+  static fit(sk, W, D, Ht, m = 4) {
+    const s = Math.min((100 - 2 * m) / (W + D), (99 - m) / (Ht + RISE * D));
+    const ox = (100 - (W + D) * s) / 2;
+    // main.js reads this to place the card so the footprint lands where the room asks for it.
+    sk.anchor = { ox, s, W, D };
+    // s card units draw one object unit, which is sk.unit of a room: a wall draws a whole room in 100.
+    if (sk.unit) sk.zoom = s / (100 * sk.unit);
+    return new Iso(sk, ox, 99, s, D);
+  }
+
+  p([x, y, z]) {
+    const back = this.D - y;
+    return [this.ox + (x + back) * this.s, this.oy - (z + RISE * back) * this.s];
+  }
+
+  /** A point on the card's own plane (the object's front face): x along the wall, z up. */
+  front(x, z) {
+    return this.p([x, this.D, z]);
+  }
+
+  quad(pts3) {
+    return pts3.map((q) => this.p(q));
+  }
+
+  face(pts3, color, { a = 0.6, hatch = false, w = 0.35 } = {}) {
+    const sk = this.sk;
+    const pts = pts3.map((q) => this.p(q));
+    sk.cover(pts);
+    sk.maskPoly(pts);
+    if (color) sk.washPoly(pts, color, { a, bleed: 0.25 });
+    if (hatch) sk.hatchPoly(pts, { a: 0.22 });
+    sk.poly(pts, { w });
+    return pts;
+  }
+
+  box(x, y, z, w, d, h, color, o = {}) {
+    const X = x + w;
+    const Y = y + d;
+    const Z = z + h;
+    this.face([[x, Y, z], [X, Y, z], [X, Y, Z], [x, Y, Z]], color, { a: 0.75, hatch: true, ...o });
+    this.face([[X, y, z], [X, Y, z], [X, Y, Z], [X, y, Z]], color, { a: 0.6, ...o });
+    this.face([[x, y, Z], [X, y, Z], [X, Y, Z], [x, Y, Z]], color, { a: 0.4, ...o });
+  }
+
+  line(a, b, o) {
+    const [x1, y1] = this.p(a);
+    const [x2, y2] = this.p(b);
+    this.sk.line(x1, y1, x2, y2, o);
+  }
+
+  /** A level circle of radius r around x, y at height z, as card points. */
+  ring(x, y, z, r, n = 32) {
+    const pts = [];
+    for (let i = 0; i < n; i++) {
+      const t = (i / n) * Math.PI * 2;
+      pts.push(this.p([x + r * Math.cos(t), y + r * Math.sin(t), z]));
+    }
+    return pts;
+  }
+
+  /** Lines down the side of a cylinder or cone that faces the room: pleats, staves, ribs. */
+  ribs(x, y, z0, r0, z1, r1, n = 9, o = { w: 0.13, a: 0.5, passes: 1 }) {
+    for (let i = 0; i <= n; i++) {
+      const t = -Math.PI / 4 + (Math.PI * i) / n;
+      this.line([x + r0 * Math.cos(t), y + r0 * Math.sin(t), z0], [x + r1 * Math.cos(t), y + r1 * Math.sin(t), z1], o);
+    }
+  }
+
+  /** An upright cylinder (or cone, with rTop) standing at x, y. */
+  cyl(x, y, z, r, h, color, { rTop = r, a = 0.65, top = color, topA = 0.45, hatch = 0 } = {}) {
+    const sk = this.sk;
+    const bottom = this.ring(x, y, z, r);
+    const topRing = this.ring(x, y, z + h, rTop);
+    const lo = lowerArc(bottom);
+    const hi = lowerArc(topRing);
+    const body = [...lo, ...hi.slice().reverse()];
+    sk.cover(body);
+    sk.maskPoly(body);
+    sk.washPoly(body, color, { a, bleed: 0.2 });
+    if (hatch) {
+      sk.hatchPoly(body, { a: 0.3, gap: hatch, angle: 0.9 });
+      sk.hatchPoly(body, { a: 0.3, gap: hatch, angle: -0.9 });
+    } else {
+      const third = Math.max(1, Math.floor(lo.length / 3));
+      sk.hatchPoly([hi[0], hi[Math.min(third, hi.length - 1)], lo[third], lo[0]], { a: 0.2 });
+    }
+    sk.line(hi[0][0], hi[0][1], lo[0][0], lo[0][1], { w: 0.35 });
+    const hiEnd = hi[hi.length - 1];
+    const loEnd = lo[lo.length - 1];
+    sk.line(hiEnd[0], hiEnd[1], loEnd[0], loEnd[1], { w: 0.35 });
+    sk.path(lo, { w: 0.35 });
+    sk.cover(topRing);
+    sk.maskPoly(topRing);
+    sk.washPoly(topRing, top, { a: topA, bleed: 0.12 });
+    sk.path(topRing, { closed: true, w: 0.35 });
+  }
+}
+return { Iso };
+})();
+
+// ---- src/pieces.js
+const __pieces = (() => {
+// Shared drawing pieces: wall and floor finishes, and the small things rooms have in common.
+//
+// Walls are drawn in a 0..100 square, y down. FLOOR is where a wall meets its skirting board.
+// A room's right wall has the spine (the corner) at x = 0; its left wall has it at x = 100.
+// Floors: canvas bottom-left is the spine corner, the bottom edge runs along the right wall
+// and the left edge along the left wall, so a point u along the right wall and v along the
+// left wall sits at (100u, 100 − 100v).
+
+const FLOOR = 93.5;
+
+const rectPts = (x, y, w, h) => [
+  [x, y],
+  [x + w, y],
+  [x + w, y + h],
+  [x, y + h],
+];
+
+/** A w × h rectangle centred on cx, cy and turned by ang. */
+function rotRect(cx, cy, w, h, ang) {
+  const c = Math.cos(ang);
+  const s = Math.sin(ang);
+  return [
+    [-w / 2, -h / 2],
+    [w / 2, -h / 2],
+    [w / 2, h / 2],
+    [-w / 2, h / 2],
+  ].map(([x, y]) => [cx + x * c - y * s, cy + x * s + y * c]);
+}
+
+function roundRect(x, y, w, h, r, n = 5) {
+  const pts = [];
+  const corner = (cx, cy, a0) => {
+    for (let i = 0; i <= n; i++) {
+      const a = a0 + ((Math.PI / 2) * i) / n;
+      pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]);
+    }
+  };
+  corner(x + w - r, y + r, -Math.PI / 2);
+  corner(x + w - r, y + h - r, 0);
+  corner(x + r, y + h - r, Math.PI / 2);
+  corner(x + r, y + r, Math.PI);
+  return pts;
+}
+
+/** Maps the unit square onto a quad given as [top-left, top-right, bottom-right, bottom-left]. */
+function bilinear([a, b, c, d]) {
+  return (s, t) => {
+    const x0 = a[0] + (b[0] - a[0]) * s;
+    const y0 = a[1] + (b[1] - a[1]) * s;
+    const x1 = d[0] + (c[0] - d[0]) * s;
+    const y1 = d[1] + (c[1] - d[1]) * s;
+    return [x0 + (x1 - x0) * t, y0 + (y1 - y0) * t];
+  };
+}
+
+/** The same polyline with a point roughly every `step`. */
+function resample(pts, step = 1) {
+  const out = [pts[0]];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [x1, y1] = pts[i];
+    const [x2, y2] = pts[i + 1];
+    const n = Math.max(1, Math.round(Math.hypot(x2 - x1, y2 - y1) / step));
+    for (let k = 1; k <= n; k++) out.push([x1 + ((x2 - x1) * k) / n, y1 + ((y2 - y1) * k) / n]);
+  }
+  return out;
+}
+
+/** A polyline turned into a tight coil: phone cords, springs. */
+function coil(pts, amp = 0.7, wave = 1.3) {
+  const d = resample(pts, 0.45);
+  return d.map(([x, y], i) => {
+    const a = d[Math.max(0, i - 1)];
+    const b = d[Math.min(d.length - 1, i + 1)];
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const len = Math.hypot(dx, dy) || 1;
+    const s = Math.sin(i * wave) * amp;
+    return [x - (dy / len) * s, y + (dx / len) * s];
+  });
+}
+
+/** A meandering line: cracks, roots, tentacles. */
+function wander(sk, x, y, ang, steps, step = 3, wobble = 0.5) {
+  const pts = [[x, y]];
+  for (let i = 0; i < steps; i++) {
+    ang += sk.j(wobble);
+    x += Math.cos(ang) * step;
+    y += Math.sin(ang) * step;
+    pts.push([x, y]);
+  }
+  return pts;
+}
+
+/* ------------------------------------------------------------------ */
+/* Wall finishes                                                        */
+/* ------------------------------------------------------------------ */
+
+function tint(sk, color, a = 0.22, y0 = 0, y1 = 100) {
+  sk.washRect(0, y0, 100, y1 - y0, color, { a, bleed: 0.2, layers: 2 });
+}
+
+function edge(sk) {
+  sk.rect(0.8, 0.8, 98.4, 98.4, { w: 0.55 });
+}
+
+function skirting(sk, color) {
+  sk.cover(rectPts(0, FLOOR, 100, 100 - FLOOR));
+  sk.washRect(0, FLOOR, 100, 100 - FLOOR, color, { a: 0.6, bleed: 0.1 });
+  sk.line(0.8, FLOOR, 99.2, FLOOR, { w: 0.3 });
+}
+
+/** Wood panelling on the lower wall, from `top` down to the skirting. */
+function wainscot(sk, color, top, { groove = 5.2, a = 0.65 } = {}) {
+  sk.cover(rectPts(0, top, 100, FLOOR - top));
+  sk.washRect(0, top, 100, FLOOR - top, color, { a, bleed: 0.15, layers: 3 });
+  if (groove) {
+    for (let x = groove * 0.6; x < 100; x += groove) {
+      sk.line(x, top + 2, x + sk.j(0.2), FLOOR, { w: 0.15, a: 0.5, passes: 1 });
+    }
+  }
+  sk.washRect(0, top, 100, 2, color, { a: 0.45, bleed: 0.05, layers: 1 });
+  sk.line(0.8, top, 99.2, top, { w: 0.3 });
+  sk.line(0.8, top + 2, 99.2, top + 2, { w: 0.18, a: 0.7, passes: 1 });
+}
+
+/** Small faded roses on a pale ground, down to `bottom`. */
+function roseWallpaper(sk, P, bottom) {
+  for (let row = 0; ; row++) {
+    const y = 4 + row * 7.4;
+    if (y > bottom - 3) break;
+    for (let col = 0; col < 10; col++) {
+      const x = 5 + col * 10 + (row % 2) * 5 + sk.j(0.8);
+      if (x > 97) continue;
+      const yy = y + sk.j(0.8);
+      sk.washEllipse(x - 1.4, yy + 0.9, 1.1, 0.5, P.olive, { a: 0.4, layers: 1 });
+      sk.washEllipse(x + 1.3, yy + 1, 1, 0.45, P.olive, { a: 0.4, layers: 1 });
+      sk.washEllipse(x, yy, 1.15, 1, P.rose, { a: 0.6, layers: 1 });
+      sk.washEllipse(x + 0.3, yy - 0.2, 0.55, 0.5, P.rust, { a: 0.4, layers: 1 });
+      if (sk.rand() < 0.5) sk.ellipse(x, yy, 0.7, 0.6, { w: 0.1, passes: 1, a: 0.3 });
+    }
+  }
+}
+
+/** Painted cinder blocks. */
+function blockWall(sk, { rowH = 6.5, blockW = 13, a = 0.38 } = {}) {
+  for (let y = rowH, r = 0; y < FLOOR + rowH; y += rowH, r++) {
+    const yy = Math.min(y, FLOOR);
+    if (y < FLOOR) sk.line(0.8, y, 99.2, y, { w: 0.14, a, passes: 1 });
+    for (let x = (r % 2 ? blockW / 2 : blockW); x < 100; x += blockW) {
+      sk.line(x, y - rowH, x, yy, { w: 0.14, a, passes: 1, wob: 0.4 });
+    }
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Fittings                                                             */
+/* ------------------------------------------------------------------ */
+
+/** A framed picture. `doodle(x, y, w, h)` draws inside the mount. */
+function picture(sk, x, y, w, h, P, fill, doodle) {
+  const pts = rectPts(x, y, w, h);
+  sk.cover(pts);
+  sk.washPoly(pts, P.wood, { a: 0.65, bleed: 0.15 });
+  sk.cover(rectPts(x + 1.2, y + 1.2, w - 2.4, h - 2.4));
+  sk.washRect(x + 1.2, y + 1.2, w - 2.4, h - 2.4, fill, { a: 0.45, bleed: 0.15 });
+  sk.rect(x, y, w, h, { w: 0.35 });
+  sk.rect(x + 1.2, y + 1.2, w - 2.4, h - 2.4, { w: 0.2, passes: 1 });
+  if (doodle) doodle(x + 1.2, y + 1.2, w - 2.4, h - 2.4);
+}
+
+function clock(sk, cx, cy, r, P) {
+  const pts = sk.ellipsePts(cx, cy, r, r, 28);
+  sk.cover(pts);
+  sk.washPoly(pts, P.cream, { a: 0.7, bleed: 0.1 });
+  sk.ellipse(cx, cy, r, r, { w: 0.4 });
+  for (let i = 0; i < 12; i++) {
+    const t = (i / 12) * Math.PI * 2;
+    sk.line(
+      cx + Math.cos(t) * r * 0.78,
+      cy + Math.sin(t) * r * 0.78,
+      cx + Math.cos(t) * r * 0.9,
+      cy + Math.sin(t) * r * 0.9,
+      { w: 0.15, passes: 1 },
+    );
+  }
+  sk.line(cx, cy, cx + r * 0.1, cy - r * 0.6, { w: 0.3 });
+  sk.line(cx, cy, cx + r * 0.5, cy + r * 0.15, { w: 0.3 });
+}
+
+function shelfBoard(sk, x, y, w, P) {
+  sk.cover(rectPts(x, y, w, 1.6));
+  sk.washRect(x, y, w, 1.6, P.wood, { a: 0.75, bleed: 0.1 });
+  sk.rect(x, y, w, 1.6, { w: 0.3 });
+  for (const bx of [x + 3, x + w - 3]) {
+    sk.poly(
+      [
+        [bx, y + 1.6],
+        [bx, y + 4.5],
+        [bx + 2.5, y + 1.6],
+      ],
+      { w: 0.2, passes: 1 },
+    );
+  }
+}
+
+/** A row of book spines standing on `base`. */
+function books(sk, x0, x1, base, hMin, hMax, colors) {
+  let x = x0;
+  for (;;) {
+    const w = sk.r(1.8, 3.4);
+    const h = sk.r(hMin, hMax);
+    const lean = sk.rand() < 0.1 ? h * 0.3 : 0;
+    if (x + w + lean > x1) break;
+    const pts = [
+      [x, base],
+      [x + w, base],
+      [x + w + lean, base - h],
+      [x + lean, base - h],
+    ];
+    sk.cover(pts);
+    sk.washPoly(pts, sk.pick(colors), { a: 0.8, bleed: 0.12, layers: 2 });
+    sk.poly(pts, { w: 0.2, passes: 1 });
+    x += w + lean + sk.r(0, 0.3);
+  }
+}
+
+/** A fluorescent strip light, hung from the top of the wall. */
+function tubeLight(sk, P, x, y, w) {
+  sk.glow(x + w / 2, y + 1.5, w * 0.62, 11, P.glowCool, 0.75);
+  for (const hx of [x + w * 0.15, x + w * 0.85]) sk.line(hx, 0.8, hx, y, { w: 0.18, passes: 1 });
+  const body = rectPts(x, y, w, 2.6);
+  sk.cover(body);
+  sk.washPoly(body, P.paper, { a: 0.95, bleed: 0.04, layers: 1 });
+  sk.rect(x, y, w, 2.6, { w: 0.3 });
+  sk.line(x + 1, y + 1.3, x + w - 1, y + 1.3, { w: 0.14, passes: 1, a: 0.6 });
+  for (const ex of [x + 1.2, x + w - 1.2]) sk.line(ex, y + 0.5, ex, y + 2.1, { w: 0.2, passes: 1 });
+}
+
+/* ------------------------------------------------------------------ */
+/* Floors                                                               */
+/* ------------------------------------------------------------------ */
+
+/** The paper's edge and the diagonal crease every floor folds along. */
+function crease(sk) {
+  sk.rect(0.8, 0.8, 98.4, 98.4, { w: 0.5 });
+  sk.line(1, 99, 99, 1, { w: 0.18, a: 0.3, passes: 1 });
+}
+
+function planks(sk, color, a = 0.45) {
+  sk.washRect(0, 0, 100, 100, color, { a, bleed: 0.2, layers: 2 });
+  for (let y = 7; y < 100; y += 7) {
+    sk.line(0.8, y, 99.2, y, { w: 0.18, a: 0.6, passes: 1 });
+    for (let k = 0; k < 2; k++) {
+      const xj = sk.r(5, 95);
+      sk.line(xj, y - 7, xj, y, { w: 0.16, a: 0.55, passes: 1 });
+    }
+  }
+}
+
+function tiles(sk, n, c1, c2, a = 0.5) {
+  const s = 100 / n;
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; j < n; j++) {
+      sk.washRect(i * s + 0.3, j * s + 0.3, s - 0.6, s - 0.6, (i + j) % 2 ? c1 : c2, { a, bleed: 0.15, layers: 2 });
+    }
+  }
+  for (let i = 1; i < n; i++) {
+    sk.line(i * s, 0.8, i * s, 99.2, { w: 0.15, a: 0.45, passes: 1 });
+    sk.line(0.8, i * s, 99.2, i * s, { w: 0.15, a: 0.45, passes: 1 });
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Card details                                                         */
+/* ------------------------------------------------------------------ */
+
+function legs(I, pts, h, color, t = 0.06) {
+  for (const [x, y] of pts) I.box(x, y, 0, t, t, h, color);
+}
+
+/** A leaf or blade growing from x, y. `bend` curls it as it goes. */
+function leaf(sk, x, y, ang, len, wid, color, { bend = 0 } = {}) {
+  const n = 9;
+  const left = [];
+  const right = [];
+  let px = x;
+  let py = y;
+  let tip = [x, y];
+  for (let i = 1; i <= n; i++) {
+    const t = i / n;
+    const a = ang + bend * t;
+    px += (Math.cos(a) * len) / n;
+    py += (Math.sin(a) * len) / n;
+    const hw = Math.max(0, Math.sin(Math.PI * t)) * wid * (1 - 0.35 * t);
+    left.push([px - Math.sin(a) * hw, py + Math.cos(a) * hw]);
+    right.push([px + Math.sin(a) * hw, py - Math.cos(a) * hw]);
+    tip = [px, py];
+  }
+  const pts = [[x, y], ...left, ...right.reverse().slice(1)];
+  sk.cover(pts);
+  sk.maskPoly(pts, 0.5);
+  sk.washPoly(pts, color, { a: 0.75, bleed: 0.12, layers: 2 });
+  sk.path(pts, { closed: true, w: 0.22, passes: 1 });
+  sk.line(x, y, (x + tip[0] * 3) / 4, (y + tip[1] * 3) / 4, { w: 0.13, a: 0.5, passes: 1, wob: 0.3 });
+}
+
+/** Chevron stripes across a quad: crochet, knitting. */
+function zigzag(sk, quad, colors, { rows = 6, teeth = 9, amp = 0.35, a = 0.8 } = {}) {
+  const f = bilinear(quad);
+  const clamp = (t) => Math.min(1, Math.max(0, t));
+  for (let r = 0; r < rows; r++) {
+    const edgeAt = (k, i) => (k === 0 || k === rows ? k / rows : clamp((k + (i % 2 ? amp : -amp)) / rows));
+    const pts = [];
+    for (let i = 0; i <= teeth; i++) pts.push(f(i / teeth, edgeAt(r, i)));
+    for (let i = teeth; i >= 0; i--) pts.push(f(i / teeth, edgeAt(r + 1, i)));
+    sk.washPoly(pts, colors[r % colors.length], { a, bleed: 0.08, layers: 2 });
+    if (r) sk.path(pts.slice(0, teeth + 1), { w: 0.12, a: 0.5, passes: 1, jit: 0.04 });
+  }
+}
+
+/** Tartan across a quad. */
+function plaidOn(sk, quad, P, gap = 4.4) {
+  const f = bilinear(quad);
+  const [a, b, , d] = quad;
+  const ns = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / gap));
+  const nt = Math.max(1, Math.round(Math.hypot(d[0] - a[0], d[1] - a[1]) / gap));
+  for (let i = 0; i < ns; i++) {
+    const s = (i + 0.5) / ns;
+    const s2 = Math.min(1, s + 0.3 / ns);
+    sk.washPath([f(s, 0), f(s, 1)], P.moss, { w: 1.5, a: 0.5 });
+    sk.washPath([f(s2, 0), f(s2, 1)], P.yellow, { w: 0.35, a: 0.95 });
+  }
+  for (let i = 0; i < nt; i++) {
+    const t = (i + 0.5) / nt;
+    const t2 = Math.min(1, t + 0.3 / nt);
+    sk.washPath([f(0, t), f(1, t)], P.moss, { w: 1.5, a: 0.5 });
+    sk.washPath([f(0, t2), f(1, t2)], P.yellow, { w: 0.35, a: 0.95 });
+  }
+}
+
+/** Pin-prick texture across a quad: carpet, lino. */
+function speckle(sk, quad, n, a = 0.35) {
+  const f = bilinear(quad);
+  for (let i = 0; i < n; i++) {
+    const [x, y] = f(sk.rand(), sk.rand());
+    sk.line(x, y, x + 0.25, y + 0.15, { w: 0.12, a, passes: 1, wob: 0 });
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* The upside down                                                      */
+/* ------------------------------------------------------------------ */
+
+/** A fat, wet vine along a centreline, tapering from w0 to w1. */
+function tentacle(sk, pts, w0, w1, P, { mask = false } = {}) {
+  const n = pts.length;
+  const L = [];
+  const R = [];
+  for (let i = 0; i < n; i++) {
+    const a = pts[Math.max(0, i - 1)];
+    const b = pts[Math.min(n - 1, i + 1)];
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const len = Math.hypot(dx, dy) || 1;
+    const hw = (w0 + ((w1 - w0) * i) / (n - 1)) / 2;
+    L.push([pts[i][0] - (dy / len) * hw, pts[i][1] + (dx / len) * hw]);
+    R.push([pts[i][0] + (dy / len) * hw, pts[i][1] - (dx / len) * hw]);
+  }
+  const sheen = L.map(([x, y], i) => [(x * 2 + pts[i][0]) / 3, (y * 2 + pts[i][1]) / 3]);
+  const poly = [...L, ...R.reverse()];
+  sk.cover(poly);
+  if (mask) sk.maskPoly(poly, 0.4);
+  sk.washPoly(poly, P.vine, { a: 0.95, bleed: 0.08, layers: 2 });
+  sk.washPath(sheen, P.vineSheen, { w: Math.max(0.2, w0 * 0.16), a: 0.7 });
+  sk.path(poly, { closed: true, w: 0.22, a: 0.85, passes: 1, jit: 0.06 });
+}
+
+/** A patch of the pale web that grows between vines. */
+function membrane(sk, cx, cy, r, P, { mask = false } = {}) {
+  const pts = [];
+  for (let i = 0; i < 7; i++) {
+    const t = (i / 7) * Math.PI * 2;
+    const k = r * sk.r(0.6, 1.15);
+    pts.push([cx + Math.cos(t) * k, cy + Math.sin(t) * k * 0.8]);
+  }
+  if (mask) sk.maskPoly(pts, 0.3);
+  sk.washPoly(pts, P.web, { a: 0.5, bleed: 0.3, layers: 2 });
+  sk.hatchPoly(pts, { angle: 0.7, gap: 1.15, a: 0.45, w: 0.12 });
+  sk.hatchPoly(pts, { angle: -0.6, gap: 1.15, a: 0.45, w: 0.12 });
+  sk.path(pts, { closed: true, w: 0.14, a: 0.5, passes: 1 });
+}
+
+/** Vines creeping in from the edges of a surface, with side shoots, webs and spores. */
+function vines(sk, P, n, { w = 2.4, mask = false, membranes = 0, spores = 0 } = {}) {
+  const runs = [];
+  for (let v = 0; v < n; v++) {
+    const side = sk.rand();
+    let start;
+    if (side < 0.35) start = [sk.r(0, 100), -1, Math.PI / 2];
+    else if (side < 0.7) start = [sk.r(0, 100), 101, -Math.PI / 2];
+    else if (side < 0.85) start = [-1, sk.r(10, 90), 0];
+    else start = [101, sk.r(10, 90), Math.PI];
+    runs.push(wander(sk, start[0], start[1], start[2] + sk.j(0.4), Math.floor(sk.r(9, 20)), 3.4, 0.45));
+  }
+  for (let i = 0; i < membranes; i++) {
+    const run = sk.pick(runs);
+    const [mx, my] = run[Math.floor(run.length * sk.r(0.3, 0.8))];
+    membrane(sk, mx + sk.j(3), my + sk.j(3), sk.r(5, 9), P, { mask });
+  }
+  for (const run of runs) {
+    // side shoots first, so the main stem lies over their roots
+    for (let i = 3; i < run.length - 2; i++) {
+      if (sk.rand() > 0.2) continue;
+      const [bx, by] = run[i];
+      const dir = Math.atan2(run[i + 1][1] - by, run[i + 1][0] - bx) + (sk.rand() < 0.5 ? 1 : -1) * sk.r(0.6, 1.1);
+      tentacle(sk, wander(sk, bx, by, dir, Math.floor(sk.r(4, 9)), 2.6, 0.55), w * 0.5, 0.25, P, { mask });
+    }
+    tentacle(sk, run, w * sk.r(0.8, 1.25), 0.5, P, { mask });
+  }
+  for (let i = 0; i < spores; i++) sk.dot(sk.r(0, 100), sk.r(0, 100), sk.r(0.2, 0.55), P.spore, sk.r(0.4, 0.9));
+}
+return { FLOOR, rectPts, rotRect, roundRect, bilinear, resample, coil, wander, tint, edge, skirting, wainscot, roseWallpaper, blockWall, picture, clock, shelfBoard, books, tubeLight, crease, planks, tiles, legs, leaf, zigzag, plaidOn, speckle, tentacle, membrane, vines };
+})();
+
+// ---- src/rooms/byers.js
+const __rooms_byers = (() => {
+// The Byers' living room: the alphabet wall, the crocheted couch, crayon drawings taped everywhere.
+
+const { Iso } = __iso;
+const { FLOOR, rectPts, rotRect, bilinear, resample, coil, tint, edge, skirting, wainscot, roseWallpaper, books, crease, planks, legs, zigzag, plaidOn, } = __pieces;
+
+const RAIL = 63; // where the wallpaper stops and the wood panelling starts
+
+/* ------------------------------------------------------------------ */
+/* The alphabet wall                                                    */
+/* ------------------------------------------------------------------ */
+
+/** Where every painted letter and its bulb sit on the right wall, in 0..100 units. */
+const ALPHABET = (() => {
+  const rows = [
+    ['ABCDEFGH', 16, 76, 20],
+    ['IJKLMNOPQ', 10, 79, 33],
+    ['RSTUVWXYZ', 12, 80, 46],
+  ];
+  const out = [];
+  rows.forEach(([letters, x0, x1, y0], row) => {
+    const n = letters.length;
+    for (let i = 0; i < n; i++) {
+      const t = i / (n - 1);
+      const x = x0 + (x1 - x0) * t;
+      const y = y0 - t * 1.6; // each row climbs a little, as if painted in a hurry
+      out.push({ ch: letters[i], row, x, y, bx: x, by: y - 6.4 });
+    }
+  });
+  return out;
+})();
+
+function paintedLetters(sk) {
+  for (const l of ALPHABET) {
+    const rot = sk.j(0.12);
+    sk.text(l.ch, l.x, l.y, 7.6, { weight: 700, a: 0.9, rot });
+    sk.text(l.ch, l.x + 0.12, l.y + 0.1, 7.6, { weight: 700, a: 0.45, rot });
+  }
+}
+
+/** One string of lights, looping back and forth above the three rows. */
+function lightString(sk) {
+  const row = (r) => ALPHABET.filter((l) => l.row === r);
+  const along = (letters) => {
+    const pts = [];
+    letters.forEach((l, i) => {
+      if (i) {
+        const p = letters[i - 1];
+        pts.push([(p.bx + l.bx) / 2, (p.by + l.by) / 2 - 1.7 + sk.j(0.3)]);
+      }
+      pts.push([l.bx, l.by - 1]);
+    });
+    return pts;
+  };
+  const wire = [
+    [1, 6.5],
+    [7, 10.5],
+    ...along(row(0)),
+    [82, 11],
+    [86.5, 15],
+    [86, 21],
+    [83, 24.5],
+    ...along(row(1).reverse()),
+    [6.5, 25.5],
+    [3.5, 29],
+    [4, 36],
+    [7.5, 39],
+    ...along(row(2)),
+    [84, 37.5],
+    [88, 41],
+    [89.5, 50],
+    [88.5, 61],
+  ];
+  sk.path(wire, { w: 0.3, a: 0.9, jit: 0.08 });
+  for (const l of ALPHABET) {
+    sk.line(l.bx, l.by - 1, l.bx, l.by - 0.2, { w: 0.5, passes: 1 });
+    sk.ellipse(l.bx, l.by + 0.3, 0.55, 0.8, { w: 0.14, passes: 1, a: 0.7 });
+  }
+}
+
+/** Drawings taped edge to edge: sheets of paper with one blue crayon tunnel running across them. */
+function crayonTrail(sk, P, pts, band = 3) {
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [x1, y1] = pts[i];
+    const [x2, y2] = pts[i + 1];
+    const sheet = rotRect(
+      (x1 + x2) / 2,
+      (y1 + y2) / 2,
+      Math.hypot(x2 - x1, y2 - y1) + 3,
+      9,
+      Math.atan2(y2 - y1, x2 - x1) + sk.j(0.1),
+    );
+    sk.cover(sheet);
+    sk.washPoly(sheet, P.paper, { a: 0.95, bleed: 0.06, layers: 2 });
+    sk.poly(sheet, { w: 0.16, passes: 1, a: 0.65 });
+  }
+  const path = resample(pts, 1.2).map(([x, y]) => [x + sk.j(0.25), y + sk.j(0.25)]);
+  sk.washPath(path, P.blue, { w: band, a: 0.85 });
+  sk.washPath(path, P.blue, { w: band * 0.45, a: 0.7 });
+  // black crayon scribbled along both banks
+  path.forEach(([x, y], i) => {
+    const a = path[Math.max(0, i - 1)];
+    const b = path[Math.min(path.length - 1, i + 1)];
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const len = Math.hypot(dx, dy) || 1;
+    const nx = -dy / len;
+    const ny = dx / len;
+    for (const side of [-1, 1]) {
+      const r0 = (band / 2) * side;
+      const r1 = (band / 2 + sk.r(0.8, 2)) * side;
+      sk.line(x + nx * r0, y + ny * r0, x + nx * r1 + sk.j(0.5), y + ny * r1 + sk.j(0.5), {
+        w: 0.14,
+        a: 0.75,
+        passes: 1,
+        wob: 0.3,
+      });
+    }
+  });
+}
+
+function wallPhone(sk, P, x, y) {
+  const body = rectPts(x, y, 6.4, 10.5);
+  sk.cover(body);
+  sk.washPoly(body, P.mustard, { a: 0.85, bleed: 0.1 });
+  sk.rect(x, y, 6.4, 10.5, { w: 0.3 });
+  const dial = sk.ellipsePts(x + 3.2, y + 6.4, 2.1, 2.1, 20);
+  sk.cover(dial);
+  sk.washPoly(dial, P.cream, { a: 0.85, bleed: 0.05 });
+  sk.ellipse(x + 3.2, y + 6.4, 2.1, 2.1, { w: 0.22 });
+  sk.ellipse(x + 3.2, y + 6.4, 0.8, 0.8, { w: 0.14, passes: 1 });
+  for (let i = 0; i < 9; i++) {
+    const t = -2.4 + i * 0.6;
+    sk.ellipse(x + 3.2 + Math.cos(t) * 1.45, y + 6.4 + Math.sin(t) * 1.45, 0.2, 0.2, { w: 0.1, passes: 1, a: 0.7 });
+  }
+  // the handset, resting across the top
+  const hand = rectPts(x - 1.2, y - 2.4, 8.8, 2);
+  sk.cover(hand);
+  sk.washPoly(hand, P.mustard, { a: 0.9, bleed: 0.08 });
+  sk.rect(x - 1.2, y - 2.4, 8.8, 2, { w: 0.28 });
+  for (const ex of [x - 1.2, x + 5.4]) {
+    const cup = rectPts(ex, y - 0.6, 2.2, 1.5);
+    sk.cover(cup);
+    sk.washPoly(cup, P.mustard, { a: 0.9, bleed: 0.05 });
+    sk.rect(ex, y - 0.6, 2.2, 1.5, { w: 0.22, passes: 1 });
+  }
+  // a very long curly cord
+  const cord = coil(
+    [
+      [x - 0.2, y + 0.9],
+      [x - 2.2, y + 16],
+      [x - 2.8, y + 34],
+      [x - 4.6, y + 37.5],
+      [x - 6.5, y + 34],
+      [x - 6.8, y + 27],
+    ],
+    0.65,
+    1.3,
+  );
+  sk.path(cord, { w: 0.2, jit: 0.03, passes: 1 });
+}
+
+/* ---------- the wardrobe of 1983 clothes ---------- */
+
+function garment(sk, cx, top, w, len, color, { trim, stripes } = {}) {
+  sk.line(cx, top - 2.2, cx, top, { w: 0.2, passes: 1 });
+  const h = w / 2;
+  const pts = [
+    [cx - h * 0.3, top],
+    [cx + h * 0.3, top],
+    [cx + h, top + 1.6],
+    [cx + h + 1.3, top + 6],
+    [cx + h - 0.2, top + 6.8],
+    [cx + h - 0.5, top + len],
+    [cx - h + 0.5, top + len],
+    [cx - h + 0.2, top + 6.8],
+    [cx - h - 1.3, top + 6],
+    [cx - h, top + 1.6],
+  ];
+  sk.cover(pts);
+  sk.washPoly(pts, color, { a: 0.85, bleed: 0.12 });
+  sk.poly(pts, { w: 0.22, passes: 1 });
+  if (trim) {
+    sk.washPath(
+      [
+        [cx - h * 0.3, top + 0.3],
+        [cx, top + 1.3],
+        [cx + h * 0.3, top + 0.3],
+      ],
+      trim,
+      { w: 0.7, a: 0.95 },
+    );
+    for (const s of [-1, 1]) {
+      sk.washPath(
+        [
+          [cx + s * (h + 1.1), top + 5.6],
+          [cx + s * (h - 0.1), top + 6.5],
+        ],
+        trim,
+        { w: 0.7, a: 0.95 },
+      );
+    }
+  }
+  if (stripes) {
+    for (const s of [-1, 1]) {
+      for (const k of [3.4, 4.5]) {
+        sk.washPath(
+          [
+            [cx + s * (h + 0.9), top + k],
+            [cx + s * (h - 0.4), top + k + 0.9],
+          ],
+          stripes,
+          { w: 0.45, a: 0.95 },
+        );
+      }
+    }
+  }
+}
+
+function cap(sk, cx, base, color) {
+  const dome = sk.ellipsePts(cx, base, 2.1, 2.3, 12, Math.PI, 2 * Math.PI);
+  sk.cover(dome);
+  sk.washPoly(dome, color, { a: 0.85, bleed: 0.06 });
+  sk.path(dome, { w: 0.2, passes: 1 });
+  sk.line(cx - 2.1, base, cx + 3.6, base - 0.2, { w: 0.3 });
+}
+
+function wardrobe(sk, P, x, y, w, h) {
+  const outer = rectPts(x, y, w, h);
+  sk.cover(outer);
+  sk.washPoly(outer, P.umber, { a: 0.85, bleed: 0.12 });
+  const ix = x + 1.5;
+  const iw = w - 3;
+  const iy = y + 1.5;
+  const ih = h - 3;
+  const inside = rectPts(ix, iy, iw, ih);
+  sk.cover(inside);
+  sk.washPoly(inside, P.wood, { a: 0.5, bleed: 0.08 });
+  sk.hatchPoly(rectPts(ix, iy, iw, 3), { a: 0.25, gap: 1.1 });
+
+  // on the top shelf: two caps and a blonde wig
+  const shelf = iy + 12;
+  cap(sk, ix + 3.2, shelf, P.cream);
+  cap(sk, ix + 8.4, shelf, P.yellow);
+  const wig = sk.ellipsePts(ix + iw - 4.6, shelf - 4.2, 3.6, 4.2, 20);
+  sk.cover(wig);
+  sk.washPoly(wig, P.yellow, { a: 0.8, bleed: 0.25 });
+  sk.path(wig, { closed: true, w: 0.2, passes: 1 });
+  for (let i = 0; i < 6; i++) {
+    const wx = ix + iw - 7.4 + i * 1.15;
+    sk.path(
+      [
+        [wx, shelf - 7],
+        [wx + sk.j(0.6), shelf - 4],
+        [wx + sk.j(0.8), shelf - 0.6],
+      ],
+      { w: 0.12, passes: 1, a: 0.6 },
+    );
+  }
+  sk.cover(rectPts(ix, shelf, iw, 1.2));
+  sk.washRect(ix, shelf, iw, 1.2, P.umber, { a: 0.85, bleed: 0.04, layers: 1 });
+  sk.rect(ix, shelf, iw, 1.2, { w: 0.22, passes: 1 });
+
+  // the rail, and what hangs from it
+  const rail = shelf + 4;
+  sk.line(ix, rail, ix + iw, rail, { w: 0.4 });
+  garment(sk, ix + 3.2, rail + 2, 4.4, 22, P.night, { stripes: P.paper });
+  garment(sk, ix + 8, rail + 2, 4.4, 21, P.green, { trim: P.yellow });
+  garment(sk, ix + 12.8, rail + 2, 4.4, 24, P.rose);
+  garment(sk, ix + 17.4, rail + 2, 4.4, 36, P.purple);
+
+  // a shoebox, and the trainers that came in it
+  const by = iy + ih - 6.5;
+  const box = rectPts(ix + 1, by, 11, 6.5);
+  sk.cover(box);
+  sk.washPoly(box, P.red, { a: 0.85, bleed: 0.1 });
+  sk.rect(ix + 1, by, 11, 6.5, { w: 0.25 });
+  sk.line(ix + 1, by + 1.7, ix + 12, by + 1.7, { w: 0.15, passes: 1 });
+  const sx = ix + 2.2;
+  const shoe = [
+    [sx, by],
+    [sx + 7.4, by],
+    [sx + 7.6, by - 1.2],
+    [sx + 4.8, by - 1.7],
+    [sx + 2.8, by - 3.3],
+    [sx + 0.3, by - 3.3],
+  ];
+  sk.cover(shoe);
+  sk.washPoly(shoe, P.paper, { a: 0.95, bleed: 0.04, layers: 1 });
+  sk.poly(shoe, { w: 0.2, passes: 1 });
+  sk.washPath(
+    [
+      [sx + 1.4, by - 1.3],
+      [sx + 3.2, by - 0.8],
+      [sx + 5.4, by - 1.9],
+    ],
+    P.red,
+    { w: 0.5, a: 1 },
+  );
+
+  sk.rect(x, y, w, h, { w: 0.45 });
+  sk.rect(ix, iy, iw, ih, { w: 0.25, passes: 1 });
+}
+
+/* ------------------------------------------------------------------ */
+/* Pop-up cards                                                         */
+/* ------------------------------------------------------------------ */
+
+function crochetCouch(sk, P) {
+  const I = Iso.fit(sk, 1.6, 0.85, 1.0);
+  legs(I, [[0.03, 0.03], [1.51, 0.03], [0.03, 0.76], [1.51, 0.76]], 0.06, P.umber, 0.06);
+  I.box(0, 0, 0.06, 1.6, 0.85, 0.3, P.umber);
+  I.box(0, 0, 0.36, 1.6, 0.25, 0.6, P.umber);
+  I.box(0, 0.25, 0.36, 0.22, 0.6, 0.24, P.umber);
+  I.box(0.22, 0.25, 0.36, 1.16, 0.6, 0.1, P.umber);
+  // the crocheted blanket: over the back, across the seat and down the front
+  const drape = (corners, rows) => {
+    const q = I.quad(corners);
+    sk.cover(q);
+    sk.maskPoly(q);
+    zigzag(sk, q, [P.yellow, P.cream], { rows, teeth: 11 });
+    sk.poly(q, { w: 0.25, passes: 1, a: 0.8 });
+  };
+  drape([[0.26, 0, 0.97], [1.34, 0, 0.97], [1.34, 0.25, 0.97], [0.26, 0.25, 0.97]], 2);
+  drape([[0.26, 0.25, 0.97], [1.34, 0.25, 0.97], [1.34, 0.25, 0.47], [0.26, 0.25, 0.47]], 5);
+  drape([[0.26, 0.25, 0.47], [1.34, 0.25, 0.47], [1.34, 0.85, 0.47], [0.26, 0.85, 0.47]], 5);
+  drape([[0.26, 0.85, 0.47], [1.34, 0.85, 0.47], [1.34, 0.85, 0.1], [0.26, 0.85, 0.1]], 4);
+  I.box(1.38, 0.25, 0.36, 0.22, 0.6, 0.24, P.umber);
+}
+
+function lampTable(sk, P) {
+  const I = Iso.fit(sk, 0.6, 0.45, 1.2);
+  I.box(0, 0, 0, 0.6, 0.45, 0.55, P.umber);
+  // rattan door panels
+  for (const x of [0.05, 0.325]) {
+    const q = [I.front(x, 0.47), I.front(x + 0.225, 0.47), I.front(x + 0.225, 0.07), I.front(x, 0.07)];
+    sk.cover(q);
+    sk.washPoly(q, P.wood, { a: 0.7, bleed: 0.06 });
+    sk.hatchPoly(q, { angle: 0.8, gap: 1.2, a: 0.35 });
+    sk.hatchPoly(q, { angle: -0.8, gap: 1.2, a: 0.35 });
+    sk.poly(q, { w: 0.22, passes: 1 });
+  }
+  // a glass lamp with a pleated shade, switched on
+  I.cyl(0.2, 0.22, 0.55, 0.08, 0.17, P.sky, { rTop: 0.035, a: 0.45, topA: 0.3 });
+  I.cyl(0.2, 0.22, 0.7, 0.19, 0.27, P.cream, { rTop: 0.1, a: 0.55, top: P.cream, topA: 0.4 });
+  I.ribs(0.2, 0.22, 0.7, 0.19, 0.97, 0.1, 10);
+  const [lx, ly] = I.p([0.2, 0.22, 0.83]);
+  sk.glow(lx, ly, 0.24 * I.s, 0.2 * I.s, P.glowWarm, 0.55);
+  // a little brass alarm clock
+  I.box(0.42, 0.24, 0.55, 0.1, 0.05, 0.11, P.mustard);
+  const [cx, cy] = I.p([0.47, 0.29, 0.605]);
+  sk.ellipse(cx, cy, 1.3, 1.3, { w: 0.15, passes: 1 });
+}
+
+function coffeeTable(sk, P) {
+  const I = Iso.fit(sk, 1.3, 0.75, 0.66);
+  legs(I, [[0.04, 0.04], [1.18, 0.04], [0.04, 0.63], [1.18, 0.63]], 0.32, P.umber, 0.08);
+  I.box(0, 0, 0.32, 1.3, 0.75, 0.07, P.wood);
+  const z = 0.39;
+  const sheet = (cx, cy, w, d, ang) =>
+    I.face(
+      rotRect(cx, cy, w, d, ang).map(([x, y]) => [x, y, z]),
+      P.paper,
+      { a: 0.9, w: 0.2 },
+    );
+  // a missing-person flyer: headline, photo, small print
+  const flyer = (cx, cy, ang) => {
+    const f = bilinear(sheet(cx, cy, 0.26, 0.34, ang));
+    sk.line(...f(0.12, 0.1), ...f(0.88, 0.1), { w: 0.3, passes: 1 });
+    const photo = [f(0.2, 0.2), f(0.8, 0.2), f(0.8, 0.55), f(0.2, 0.55)];
+    sk.washPoly(photo, P.ash, { a: 0.7, bleed: 0.05, layers: 1 });
+    sk.poly(photo, { w: 0.14, passes: 1 });
+    for (const t of [0.65, 0.74, 0.83]) sk.line(...f(0.15, t), ...f(0.85, t), { w: 0.1, passes: 1, a: 0.6 });
+  };
+  // a drawing in blue crayon, black scribbled along its edges
+  const drawing = (cx, cy, ang) => {
+    const f = bilinear(sheet(cx, cy, 0.34, 0.26, ang));
+    sk.washPath([f(0.05, 0.5), f(0.35, 0.4), f(0.65, 0.6), f(0.95, 0.5)], P.blue, { w: 1.6, a: 0.9 });
+    for (let i = 0; i < 9; i++) {
+      const s = 0.08 + i * 0.1;
+      sk.line(...f(s, 0.22), ...f(s + 0.03, 0.38), { w: 0.1, passes: 1, a: 0.7 });
+      sk.line(...f(s, 0.64), ...f(s + 0.03, 0.8), { w: 0.1, passes: 1, a: 0.7 });
+    }
+  };
+  flyer(0.62, 0.2, 0.15);
+  I.box(0.1, 0.12, z, 0.26, 0.17, 0.1, P.umber); // a carved wooden box
+  drawing(0.3, 0.52, -0.2);
+  drawing(0.72, 0.55, 0.25);
+  flyer(1.08, 0.5, -0.3);
+  // loose crayons
+  for (const [x, y, ang, color] of [
+    [0.5, 0.3, 0.4, P.red],
+    [0.56, 0.37, -0.3, P.orange],
+    [0.9, 0.33, 1.1, P.blue],
+    [0.47, 0.7, 0.1, P.green],
+    [1.0, 0.7, -0.6, P.red],
+  ]) {
+    const a = I.p([x - Math.cos(ang) * 0.05, y - Math.sin(ang) * 0.05, z]);
+    const b = I.p([x + Math.cos(ang) * 0.05, y + Math.sin(ang) * 0.05, z]);
+    sk.washPath([a, b], color, { w: 0.7, a: 1 });
+    sk.line(...a, ...b, { w: 0.1, passes: 1, a: 0.6 });
+  }
+  // a candle under a glass cloche
+  I.cyl(1.1, 0.2, z, 0.11, 0.015, P.wood);
+  I.cyl(1.1, 0.2, z + 0.015, 0.045, 0.13, P.cream, { top: P.yellow, topA: 0.95 });
+  const [gx, gy] = I.p([1.1, 0.2, z + 0.015]);
+  const r = 0.095 * I.s;
+  const rise = 0.12 * I.s;
+  const dome = [[gx - r, gy], ...sk.ellipsePts(gx, gy - rise, r, rise, 14, Math.PI, 2 * Math.PI), [gx + r, gy]];
+  sk.maskPoly(dome, 0.4);
+  sk.washPoly(dome, P.sky, { a: 0.18, layers: 1 });
+  sk.path(dome, { w: 0.2, passes: 1 });
+  sk.ellipse(gx, gy - rise * 2 - 0.5, 0.7, 0.7, { w: 0.18, passes: 1 });
+}
+
+function plaidArmchair(sk, P) {
+  const I = Iso.fit(sk, 1.0, 0.9, 1.05);
+  const box = (x, y, z, w, d, h) => {
+    I.box(x, y, z, w, d, h, P.olive, { hatch: false });
+    const X = x + w;
+    const Y = y + d;
+    const Z = z + h;
+    plaidOn(sk, I.quad([[x, Y, Z], [X, Y, Z], [X, Y, z], [x, Y, z]]), P);
+    plaidOn(sk, I.quad([[X, Y, Z], [X, y, Z], [X, y, z], [X, Y, z]]), P);
+    plaidOn(sk, I.quad([[x, y, Z], [X, y, Z], [X, Y, Z], [x, Y, Z]]), P);
+  };
+  legs(I, [[0.04, 0.8], [0.9, 0.8], [0.9, 0.04]], 0.1, P.umber, 0.06);
+  box(0, 0, 0.1, 1.0, 0.9, 0.3);
+  box(0, 0, 0.4, 1.0, 0.24, 0.62);
+  box(0, 0.24, 0.4, 0.2, 0.66, 0.22);
+  box(0.2, 0.24, 0.4, 0.6, 0.66, 0.1);
+  box(0.8, 0.24, 0.4, 0.2, 0.66, 0.22);
+}
+
+function pumpkin(sk, P, cx, cy, r) {
+  const body = sk.ellipsePts(cx, cy, r, r * 0.82, 22);
+  sk.cover(body);
+  sk.maskPoly(body);
+  sk.washPoly(body, P.orange, { a: 0.95, bleed: 0.08 });
+  sk.path(body, { closed: true, w: 0.25 });
+  sk.ellipse(cx, cy, r * 0.55, r * 0.8, { w: 0.12, passes: 1, a: 0.5 });
+  const stem = rectPts(cx - r * 0.12, cy - r * 1.05, r * 0.24, r * 0.3);
+  sk.maskPoly(stem, 0.3);
+  sk.washPoly(stem, P.moss, { a: 0.9, bleed: 0.03 });
+  sk.poly(stem, { w: 0.15, passes: 1 });
+  for (const s of [-1, 1]) {
+    sk.fill([
+      [cx + s * r * 0.5, cy - r * 0.12],
+      [cx + s * r * 0.18, cy - r * 0.12],
+      [cx + s * r * 0.34, cy - r * 0.45],
+    ]);
+  }
+  sk.fill([
+    [cx - r * 0.55, cy + r * 0.2],
+    [cx - r * 0.25, cy + r * 0.32],
+    [cx, cy + r * 0.22],
+    [cx + r * 0.25, cy + r * 0.32],
+    [cx + r * 0.55, cy + r * 0.2],
+    [cx + r * 0.3, cy + r * 0.55],
+    [cx - r * 0.3, cy + r * 0.55],
+  ]);
+}
+
+function darkBookshelf(sk, P) {
+  const W = 0.95;
+  const T = 2.05;
+  const I = Iso.fit(sk, W, 0.3, 2.4);
+  I.box(0, 0, 0, W, 0.3, T, P.coal);
+
+  const item = (pts, color, a = 0.9) => {
+    sk.cover(pts);
+    sk.washPoly(pts, color, { a, bleed: 0.05, layers: 2 });
+    sk.poly(pts, { w: 0.18, passes: 1 });
+  };
+  const candle = (x, base, h) => {
+    item(rectPts(x, base - h, 1.5, h), P.cream);
+    sk.glow(x + 0.75, base - h - 0.8, 3, 3, P.glowWarm, 0.9);
+    sk.washEllipse(x + 0.75, base - h - 0.7, 0.35, 0.6, P.yellow, { a: 1, layers: 1 });
+  };
+  // what is on each shelf, bottom to top; x, y is the shelf's bottom-left corner on the card
+  const stock = [
+    (x, y, w, h) => {
+      books(sk, x + 0.8, x + w * 0.56, y - 0.2, h * 0.5, h * 0.8, [P.rust, P.cream, P.sage, P.mustard]);
+      item(sk.ellipsePts(x + w * 0.78, y - h * 0.31, h * 0.26, h * 0.3, 14), P.ash);
+    },
+    (x, y, w, h) => {
+      candle(x + w * 0.12, y - 0.2, h * 0.55);
+      candle(x + w * 0.3, y - 0.2, h * 0.42);
+      item(rectPts(x + w * 0.52, y - h * 0.4, 1.6, h * 0.38), P.red);
+      item(rectPts(x + w * 0.64, y - 1.4, w * 0.3, 1.2), P.rust);
+    },
+    (x, y, w, h) => {
+      for (const k of [0.08, 0.6]) {
+        item(rectPts(x + w * k, y - h * 0.86, w * 0.3, h * 0.84), P.umber);
+        sk.ellipse(x + w * (k + 0.15), y - h * 0.45, w * 0.09, w * 0.09, { w: 0.15, passes: 1 });
+      }
+    },
+    (x, y, w, h) => {
+      item(rectPts(x + w * 0.1, y - h * 0.42, w * 0.3, h * 0.4), P.ash);
+      sk.ellipse(x + w * 0.25, y - h * 0.22, 1, 1, { w: 0.14, passes: 1 });
+      candle(x + w * 0.7, y - 0.2, h * 0.5);
+    },
+    (x, y, w, h) => {
+      item(rectPts(x + w * 0.08, y - h * 0.9, w * 0.5, h * 0.84), P.cream);
+      sk.path(
+        [
+          [x + w * 0.14, y - h * 0.2],
+          [x + w * 0.26, y - h * 0.6],
+          [x + w * 0.36, y - h * 0.35],
+          [x + w * 0.5, y - h * 0.7],
+        ],
+        { w: 0.16, passes: 1 },
+      );
+      const vx = x + w * 0.8;
+      item(
+        [
+          [vx - 1, y - 0.2],
+          [vx + 1, y - 0.2],
+          [vx + 1.5, y - h * 0.4],
+          [vx + 0.5, y - h * 0.7],
+          [vx - 0.5, y - h * 0.7],
+          [vx - 1.5, y - h * 0.4],
+        ],
+        P.red,
+      );
+    },
+  ];
+
+  const rows = stock.length;
+  const x0 = 0.06;
+  const x1 = W - 0.06;
+  const pitch = (T - 0.12) / rows;
+  for (let r = 0; r < rows; r++) {
+    const zb = 0.08 + r * pitch;
+    const zt = zb + pitch - 0.06;
+    const hole = [I.front(x0, zt), I.front(x1, zt), I.front(x1, zb), I.front(x0, zb)];
+    sk.cover(hole);
+    sk.washPoly(hole, P.coal, { a: 1, bleed: 0.05, layers: 3 });
+    sk.hatchPoly(hole, { a: 0.3, gap: 1 });
+    const [bx, by] = I.front(x0, zb);
+    stock[r](bx, by, (x1 - x0) * I.s, (zt - zb) * I.s);
+    sk.poly(hole, { w: 0.22, passes: 1 });
+  }
+
+  // on top: a black hat and a jack-o'-lantern
+  const [hx, hy] = I.p([0.26, 0.15, T]);
+  const crown = [
+    [hx - 0.09 * I.s, hy],
+    ...sk.ellipsePts(hx, hy - 0.1 * I.s, 0.09 * I.s, 0.05 * I.s, 10, Math.PI, 2 * Math.PI),
+    [hx + 0.09 * I.s, hy],
+  ];
+  const brim = sk.ellipsePts(hx, hy, 0.16 * I.s, 0.04 * I.s, 18);
+  for (const part of [brim, crown]) {
+    sk.cover(part);
+    sk.maskPoly(part, 0.4);
+    sk.washPoly(part, P.coal, { a: 1, bleed: 0.04 });
+    sk.path(part, { closed: true, w: 0.2, passes: 1 });
+  }
+  const [px, py] = I.p([0.68, 0.15, T]);
+  pumpkin(sk, P, px, py - 0.1 * I.s, 0.12 * I.s);
+}
+
+/* ------------------------------------------------------------------ */
+/* The room                                                             */
+/* ------------------------------------------------------------------ */
+
+const byers = {
+  title: "the Byers' living room",
+  mood: 'a wall of letters, and someone trying to talk',
+  lights: true,
+  right(sk, P) {
+    tint(sk, P.cream, 0.28);
+    roseWallpaper(sk, P, RAIL);
+    wainscot(sk, P.wood, RAIL);
+    crayonTrail(
+      sk,
+      P,
+      [
+        [95, 14],
+        [89, 22],
+        [93, 32],
+        [88, 41],
+        [93, 50],
+        [89, 58],
+      ],
+      2.6,
+    );
+    paintedLetters(sk);
+    lightString(sk);
+    skirting(sk, P.umber);
+    edge(sk);
+  },
+  left(sk, P) {
+    tint(sk, P.cream, 0.28);
+    roseWallpaper(sk, P, RAIL);
+    wainscot(sk, P.wood, RAIL);
+    wardrobe(sk, P, 3, 12, 24, FLOOR - 12);
+    // the tunnel map, taped up above the bookshelf
+    crayonTrail(
+      sk,
+      P,
+      [
+        [86, 9],
+        [76, 13],
+        [66, 9],
+        [56, 15],
+        [46, 12],
+        [38, 20],
+        [33, 31],
+      ],
+      3.2,
+    );
+    crayonTrail(
+      sk,
+      P,
+      [
+        [56, 16],
+        [51, 26],
+        [43, 31],
+      ],
+      2.4,
+    );
+    wallPhone(sk, P, 87, 38);
+    skirting(sk, P.umber);
+    edge(sk);
+  },
+  floor(sk, P) {
+    planks(sk, P.umber, 0.6);
+    crease(sk);
+  },
+  items: [
+    { draw: crochetCouch, wall: 'right', u: 0.3, v: 0.135, k: 0.25 },
+    // back against the wall, and far enough along that the couch's card, standing in front, misses it
+    { draw: lampTable, wall: 'right', u: 0.7, v: 0.06, k: 0.25 },
+    { draw: coffeeTable, wall: 'right', u: 0.52, v: 0.47, k: 0.25 },
+    { draw: darkBookshelf, wall: 'left', u: 0.05, v: 0.33, k: 0.26 },
+    { draw: plaidArmchair, wall: 'left', u: 0.26, v: 0.6, k: 0.25 },
+  ],
+};
+return { ALPHABET, byers };
+})();
+
+// ---- src/rooms/hideout.js
+const __rooms_hideout = (() => {
+// The hideout: a basement workshop with one long table, fuse boxes on the wall and a couch at the back.
+
+const { Iso } = __iso;
+const { FLOOR, rectPts, bilinear, wander, tint, edge, skirting, blockWall, clock, tubeLight, crease, legs } = __pieces;
+
+const BAND = 64; // the walls are painted a shade darker below this line
+
+/* ------------------------------------------------------------------ */
+/* Walls                                                                */
+/* ------------------------------------------------------------------ */
+
+function paintedBlocks(sk, P) {
+  tint(sk, P.cream, 0.45, 0, BAND);
+  tint(sk, P.sage, 0.5, BAND, FLOOR);
+  blockWall(sk);
+  sk.line(0.8, BAND, 99.2, BAND, { w: 0.2, a: 0.5, passes: 1 });
+}
+
+function pipeH(sk, P, x0, x1, y, t = 1) {
+  const r = rectPts(x0, y, x1 - x0, t);
+  sk.cover(r);
+  sk.washPoly(r, P.ash, { a: 0.8, bleed: 0.04, layers: 1 });
+  sk.line(x0, y, x1, y, { w: 0.18, passes: 1 });
+  sk.line(x0, y + t, x1, y + t, { w: 0.18, passes: 1 });
+  for (let x = x0 + 7; x < x1 - 2; x += 17) sk.rect(x, y - 0.3, 1, t + 0.6, { w: 0.14, passes: 1 });
+}
+
+function pipeV(sk, P, x, y0, y1, t = 1) {
+  const r = rectPts(x, y0, t, y1 - y0);
+  sk.cover(r);
+  sk.washPoly(r, P.ash, { a: 0.8, bleed: 0.04, layers: 1 });
+  sk.line(x, y0, x, y1, { w: 0.18, passes: 1 });
+  sk.line(x + t, y0, x + t, y1, { w: 0.18, passes: 1 });
+}
+
+/** Two runs of conduit along the top of the wall. */
+function conduits(sk, P) {
+  pipeH(sk, P, 0.8, 99.2, 6.4);
+  pipeH(sk, P, 0.8, 99.2, 8.8, 0.7);
+}
+
+function fuseBox(sk, P, x, y, w, h, { label = true } = {}) {
+  const body = rectPts(x, y, w, h);
+  sk.cover(body);
+  sk.washPoly(body, P.ash, { a: 0.75, bleed: 0.1 });
+  sk.hatchPoly(rectPts(x, y + h * 0.7, w, h * 0.3), { a: 0.18, gap: 1.3 });
+  sk.rect(x, y, w, h, { w: 0.35 });
+  sk.rect(x + 1.2, y + 1.2, w - 2.4, h - 2.4, { w: 0.18, passes: 1 });
+  sk.rect(x + w - 3.4, y + h * 0.45, 1.2, 3.2, { w: 0.2, passes: 1 });
+  if (label) {
+    const tag = rectPts(x + w * 0.2, y + h * 0.2, w * 0.4, 3);
+    sk.cover(tag);
+    sk.washPoly(tag, P.yellow, { a: 0.9, bleed: 0.04, layers: 1 });
+    sk.poly(tag, { w: 0.14, passes: 1 });
+    sk.line(x + w * 0.25, y + h * 0.2 + 1.5, x + w * 0.55, y + h * 0.2 + 1.5, { w: 0.12, passes: 1 });
+  }
+  for (const [dx, dy] of [
+    [0.6, 0.6],
+    [w - 0.6, 0.6],
+    [0.6, h - 0.6],
+    [w - 0.6, h - 0.6],
+  ]) {
+    sk.ellipse(x + dx, y + dy, 0.18, 0.18, { w: 0.1, passes: 1 });
+  }
+}
+
+/** A unit heater slung from the ceiling. */
+function heater(sk, P, x, y, w, h) {
+  for (const hx of [x + 3, x + w - 3]) sk.line(hx, 9.5, hx, y, { w: 0.3, passes: 1 });
+  const body = rectPts(x, y, w, h);
+  sk.cover(body);
+  sk.washPoly(body, P.ash, { a: 0.7, bleed: 0.1 });
+  sk.hatchPoly(rectPts(x, y + h * 0.75, w, h * 0.25), { a: 0.2, gap: 1.2 });
+  sk.rect(x, y, w, h, { w: 0.35 });
+  for (let ly = y + 2; ly < y + h - 1; ly += 1.7) sk.line(x + 1.5, ly, x + w * 0.72, ly, { w: 0.15, passes: 1, a: 0.7 });
+  sk.line(x + w * 0.76, y, x + w * 0.76, y + h, { w: 0.2, passes: 1 });
+  sk.ellipse(x + w * 0.88, y + h * 0.3, 1, 1, { w: 0.18, passes: 1 });
+}
+
+/** A taped-up poster: a radio mast sending out rings. */
+function poster(sk, P, x, y, w, h) {
+  const p = rectPts(x, y, w, h);
+  sk.cover(p);
+  sk.washPoly(p, P.blue, { a: 0.8, bleed: 0.08 });
+  sk.rect(x, y, w, h, { w: 0.25 });
+  const cx = x + w / 2;
+  const cy = y + h * 0.42;
+  const white = { color: P.paper, passes: 1 };
+  for (const r of [1.6, 3, 4.4]) sk.path(sk.ellipsePts(cx, cy, r, r, 14, -2.3, -0.84), { w: 0.22, ...white });
+  sk.line(cx, cy, cx, y + h * 0.8, { w: 0.3, ...white });
+  sk.line(cx - 1.6, y + h * 0.8, cx, cy + 1, { w: 0.2, ...white });
+  sk.line(cx + 1.6, y + h * 0.8, cx, cy + 1, { w: 0.2, ...white });
+  sk.line(x + 2, y + h - 2.2, x + w - 2, y + h - 2.2, { w: 0.35, ...white });
+  for (const tx of [x - 0.6, x + w - 1.4]) {
+    const tape = rectPts(tx, y - 0.6, 2, 1.2);
+    sk.washPoly(tape, P.cream, { a: 0.9, layers: 1 });
+    sk.poly(tape, { w: 0.1, passes: 1, a: 0.5 });
+  }
+}
+
+/** A chain-link storage cage, padlocked, with boxes behind the mesh. */
+function cage(sk, P, x, y, w, h) {
+  for (const [bx, by, bw, bh] of [
+    [x + 2, y + h - 12, 10, 12],
+    [x + 13, y + h - 9, 9, 9],
+    [x + 4, y + h - 21, 8, 9],
+  ]) {
+    const box = rectPts(bx, by, bw, bh);
+    sk.cover(box);
+    sk.washPoly(box, P.wood, { a: 0.6, bleed: 0.08 });
+    sk.poly(box, { w: 0.2, passes: 1 });
+    sk.line(bx, by + 2, bx + bw, by + 2, { w: 0.12, passes: 1, a: 0.6 });
+  }
+  const frame = rectPts(x, y, w, h);
+  sk.hatchPoly(frame, { angle: Math.PI / 4, gap: 2.1, a: 0.5, w: 0.12 });
+  sk.hatchPoly(frame, { angle: -Math.PI / 4, gap: 2.1, a: 0.5, w: 0.12 });
+  sk.rect(x, y, w, h, { w: 0.5 });
+  const post = x + w * 0.52;
+  const bar = y + h * 0.45;
+  sk.line(post, y, post, y + h, { w: 0.4 });
+  sk.line(x, bar, x + w, bar, { w: 0.3 });
+  const lock = rectPts(post - 1.2, bar + 1.2, 2.4, 2.4);
+  sk.cover(lock);
+  sk.washPoly(lock, P.yellow, { a: 0.9, layers: 1 });
+  sk.poly(lock, { w: 0.2, passes: 1 });
+  sk.path(sk.ellipsePts(post, bar + 1.2, 0.8, 1.1, 8, Math.PI, 2 * Math.PI), { w: 0.2, passes: 1 });
+}
+
+/* ------------------------------------------------------------------ */
+/* Pop-up cards                                                         */
+/* ------------------------------------------------------------------ */
+
+function oldCouch(sk, P) {
+  const I = Iso.fit(sk, 1.7, 0.75, 0.92);
+  legs(I, [[0.04, 0.66], [1.6, 0.66], [1.6, 0.04]], 0.08, P.umber, 0.06);
+  I.box(0, 0, 0.08, 1.7, 0.75, 0.27, P.olive);
+  I.box(0, 0, 0.35, 1.7, 0.2, 0.52, P.olive);
+  I.box(0, 0.2, 0.35, 0.18, 0.55, 0.2, P.olive);
+  I.box(0.18, 0.2, 0.35, 0.67, 0.55, 0.09, P.olive);
+  I.box(0.85, 0.2, 0.35, 0.67, 0.55, 0.09, P.olive);
+  // two mustard cushions
+  I.box(0.28, 0.2, 0.44, 0.34, 0.1, 0.3, P.yellow);
+  I.box(0.95, 0.2, 0.44, 0.34, 0.1, 0.3, P.yellow);
+  I.box(1.52, 0.2, 0.35, 0.18, 0.55, 0.2, P.olive);
+}
+
+function planTable(sk, P) {
+  const I = Iso.fit(sk, 2.0, 0.7, 1.0);
+  legs(I, [[0.06, 0.05], [1.84, 0.05]], 0.66, P.wood, 0.1);
+  I.box(0.11, 0.3, 0.2, 1.78, 0.06, 0.06, P.wood);
+  legs(I, [[0.06, 0.55], [1.84, 0.55]], 0.66, P.wood, 0.1);
+  I.box(0, 0, 0.66, 2.0, 0.7, 0.07, P.wood);
+  const z = 0.73;
+  // a town map, with a route inked across it
+  const f = bilinear(I.face([[0.62, 0.08, z], [1.4, 0.08, z], [1.4, 0.62, z], [0.62, 0.62, z]], P.cream, { a: 0.85, w: 0.22 }));
+  for (const t of [0.33, 0.66]) {
+    sk.line(...f(0, t), ...f(1, t), { w: 0.1, passes: 1, a: 0.5 });
+    sk.line(...f(t, 0), ...f(t, 1), { w: 0.1, passes: 1, a: 0.5 });
+  }
+  sk.washPath([f(0.1, 0.8), f(0.3, 0.5), f(0.55, 0.6), f(0.8, 0.2)], P.red, { w: 0.5, a: 1 });
+  sk.ellipse(...f(0.8, 0.2), 0.9, 0.7, { w: 0.2, passes: 1 });
+  I.box(0.16, 0.14, z, 0.32, 0.22, 0.07, P.orange); // an orange box of parts
+  I.cyl(0.5, 0.5, z, 0.05, 0.035, P.cream); // a roll of tape
+  I.box(1.5, 0.3, z, 0.28, 0.2, 0.07, P.blue); // a blue tray
+  // a walkie-talkie, standing by
+  I.box(1.78, 0.1, z, 0.09, 0.06, 0.2, P.coal);
+  const [ax, ay] = I.p([1.8, 0.11, z + 0.2]);
+  sk.maskPath(
+    [
+      [ax, ay],
+      [ax + 0.3, ay - 7],
+    ],
+    1.2,
+  );
+  sk.line(ax, ay, ax + 0.3, ay - 7, { w: 0.35 });
+}
+
+function cart(sk, P) {
+  const I = Iso.fit(sk, 0.65, 0.45, 1.05);
+  const posts = [
+    [0, 0],
+    [0.61, 0],
+    [0, 0.41],
+    [0.61, 0.41],
+  ];
+  for (const [x, y] of posts) I.cyl(x + 0.02, y + 0.02, 0, 0.035, 0.05, P.coal);
+  for (const [x, y] of posts) I.box(x, y, 0.05, 0.04, 0.04, 0.1, P.ash);
+  I.box(0, 0, 0.15, 0.65, 0.45, 0.03, P.ash);
+  for (const [x, y] of posts) I.box(x, y, 0.18, 0.04, 0.04, 0.5, P.ash);
+  I.box(0, 0, 0.68, 0.65, 0.45, 0.03, P.ash);
+  // the boxed-up equipment, banded in blue
+  I.box(0.08, 0.06, 0.71, 0.5, 0.32, 0.27, P.paper, { hatch: false });
+  for (const z of [0.78, 0.85, 0.92]) {
+    sk.washPath([I.p([0.08, 0.38, z]), I.p([0.58, 0.38, z])], P.blue, { w: 0.8, a: 0.95 });
+    sk.washPath([I.p([0.58, 0.38, z]), I.p([0.58, 0.06, z])], P.blue, { w: 0.8, a: 0.95 });
+  }
+}
+
+/** An open steel cabinet full of the things a basement collects. */
+function locker(sk, P) {
+  const W = 0.85;
+  const T = 1.72;
+  const I = Iso.fit(sk, W, 0.42, 2.0);
+  I.box(0, 0, 0, W, 0.42, T, P.sage);
+  const item = (pts, color, a = 0.9) => {
+    sk.cover(pts);
+    sk.washPoly(pts, color, { a, bleed: 0.05, layers: 2 });
+    sk.poly(pts, { w: 0.18, passes: 1 });
+  };
+  const stock = [
+    (x, y, w, h) => {
+      item(rectPts(x + w * 0.06, y - h * 0.5, w * 0.4, h * 0.48), P.red); // a toolbox
+      sk.path(sk.ellipsePts(x + w * 0.26, y - h * 0.5, w * 0.1, h * 0.14, 8, Math.PI, 2 * Math.PI), { w: 0.2, passes: 1 });
+      for (const k of [0.56, 0.76]) {
+        item(rectPts(x + w * k, y - h * 0.46, w * 0.16, h * 0.44), P.ash); // paint tins
+        sk.line(x + w * k, y - h * 0.36, x + w * (k + 0.16), y - h * 0.36, { w: 0.12, passes: 1 });
+      }
+    },
+    (x, y, w, h) => {
+      item(rectPts(x + w * 0.05, y - h * 0.7, w * 0.42, h * 0.68), P.wood); // cardboard boxes
+      item(rectPts(x + w * 0.52, y - h * 0.52, w * 0.36, h * 0.5), P.wood);
+      sk.line(x + w * 0.05, y - h * 0.5, x + w * 0.47, y - h * 0.5, { w: 0.12, passes: 1, a: 0.6 });
+    },
+    (x, y, w, h) => {
+      item(rectPts(x + w * 0.06, y - h * 0.66, w * 0.56, h * 0.64), P.ash); // an old radio
+      sk.ellipse(x + w * 0.2, y - h * 0.34, w * 0.08, w * 0.08, { w: 0.18, passes: 1 });
+      for (let i = 0; i < 4; i++) sk.line(x + w * 0.34, y - h * (0.2 + i * 0.11), x + w * 0.56, y - h * (0.2 + i * 0.11), { w: 0.11, passes: 1 });
+      for (const r of [0.13, 0.08]) sk.ellipse(x + w * 0.8, y - h * 0.22, w * r, h * r * 1.4, { w: 0.2, passes: 1 }); // a coil of cable
+    },
+    (x, y, w, h) => {
+      for (const [k, c] of [
+        [0.08, P.sky],
+        [0.24, P.yellow],
+        [0.4, P.sky],
+      ]) {
+        item(rectPts(x + w * k, y - h * 0.5, w * 0.12, h * 0.48), c, 0.6); // jars of screws
+      }
+      item(rectPts(x + w * 0.6, y - h * 0.22, w * 0.3, h * 0.2), P.coal); // a torch
+      item(rectPts(x + w * 0.9, y - h * 0.26, w * 0.05, h * 0.28), P.yellow);
+    },
+  ];
+  const rows = stock.length;
+  const x0 = 0.06;
+  const x1 = W - 0.06;
+  const pitch = (T - 0.12) / rows;
+  for (let r = 0; r < rows; r++) {
+    const zb = 0.08 + r * pitch;
+    const zt = zb + pitch - 0.06;
+    const hole = [I.front(x0, zt), I.front(x1, zt), I.front(x1, zb), I.front(x0, zb)];
+    sk.cover(hole);
+    sk.washPoly(hole, P.coal, { a: 0.55, bleed: 0.05, layers: 2 });
+    sk.hatchPoly(hole, { a: 0.25, gap: 1.1 });
+    const [bx, by] = I.front(x0, zb);
+    stock[r](bx, by, (x1 - x0) * I.s, (zt - zb) * I.s);
+    sk.poly(hole, { w: 0.22, passes: 1 });
+  }
+  // a taped-up box on top
+  I.box(0.12, 0.05, T, 0.5, 0.3, 0.26, P.wood);
+  sk.line(...I.p([0.37, 0.35, T + 0.26]), ...I.p([0.37, 0.05, T + 0.26]), { w: 0.3, passes: 1, color: P.cream });
+}
+
+/** A floor lamp with a pleated shade, left on. */
+function shadeLamp(sk, P) {
+  const I = Iso.fit(sk, 0.6, 0.6, 1.7);
+  I.cyl(0.3, 0.3, 0, 0.2, 0.04, P.umber, { rTop: 0.16 });
+  I.box(0.285, 0.285, 0.04, 0.03, 0.03, 1.1, P.umber);
+  I.cyl(0.3, 0.3, 1.1, 0.28, 0.42, P.cream, { rTop: 0.16, a: 0.7, top: P.cream, topA: 0.5 });
+  I.ribs(0.3, 0.3, 1.1, 0.28, 1.52, 0.16, 14);
+  const [gx, gy] = I.p([0.3, 0.3, 1.3]);
+  sk.glow(gx, gy, 0.34 * I.s, 0.28 * I.s, P.glowWarm, 0.5);
+}
+
+function stool(sk, P) {
+  const I = Iso.fit(sk, 0.44, 0.44, 0.62);
+  legs(I, [[0.04, 0.04], [0.36, 0.04], [0.04, 0.36], [0.36, 0.36]], 0.52, P.ash, 0.04);
+  I.cyl(0.22, 0.22, 0.52, 0.2, 0.06, P.green, { top: P.green, topA: 0.7 });
+}
+
+/* ------------------------------------------------------------------ */
+/* The room                                                             */
+/* ------------------------------------------------------------------ */
+
+const hideout = {
+  title: 'the hideout',
+  mood: 'one long table, a wall of fuse boxes and a plan',
+  right(sk, P) {
+    paintedBlocks(sk, P);
+    conduits(sk, P);
+    heater(sk, P, 5, 20, 20, 15);
+    fuseBox(sk, P, 32, 33, 17, 26);
+    pipeV(sk, P, 40, 9.5, 33);
+    fuseBox(sk, P, 53, 30, 19, 30);
+    pipeV(sk, P, 62, 9.5, 30);
+    fuseBox(sk, P, 77, 38, 13, 17, { label: false });
+    pipeV(sk, P, 83, 9.5, 38);
+    tubeLight(sk, P, 24, 15.5, 52);
+    skirting(sk, P.ash);
+    edge(sk);
+  },
+  left(sk, P) {
+    paintedBlocks(sk, P);
+    conduits(sk, P);
+    // a concrete pillar by the corner
+    const pillar = rectPts(84, 0.8, 11, FLOOR - 0.8);
+    sk.cover(pillar);
+    sk.washPoly(pillar, P.ash, { a: 0.5, bleed: 0.1 });
+    sk.hatchPoly(rectPts(84, 0.8, 3, FLOOR - 0.8), { a: 0.2, gap: 1.4 });
+    sk.line(84, 0.8, 84, FLOOR, { w: 0.3 });
+    sk.line(95, 0.8, 95, FLOOR, { w: 0.3 });
+    tubeLight(sk, P, 30, 15.5, 44);
+    poster(sk, P, 62, 25, 13, 18);
+    clock(sk, 38, 36, 5, P);
+    cage(sk, P, 3, 22, 24, FLOOR - 22);
+    skirting(sk, P.ash);
+    edge(sk);
+  },
+  floor(sk, P) {
+    sk.washRect(0, 0, 100, 100, P.ash, { a: 0.45, bleed: 0.3, layers: 3 });
+    // damp patches, expansion joints, cracks
+    for (let i = 0; i < 5; i++) {
+      sk.washEllipse(sk.r(10, 90), sk.r(10, 90), sk.r(5, 11), sk.r(3, 7), P.sage, { a: 0.09, layers: 1 });
+    }
+    sk.line(0.8, 50, 99.2, 50, { w: 0.22, a: 0.55 });
+    sk.line(50, 0.8, 50, 99.2, { w: 0.22, a: 0.55 });
+    for (let i = 0; i < 5; i++) {
+      sk.path(wander(sk, sk.r(10, 90), sk.r(10, 90), sk.r(0, 6.28), 6, 2.5, 0.7), { w: 0.14, a: 0.55, passes: 1 });
+    }
+    // a floor drain
+    sk.ellipse(76, 24, 2.6, 2.6, { w: 0.3 });
+    for (const d of [-1.2, 0, 1.2]) sk.line(76 + d, 22, 76 + d, 26, { w: 0.14, passes: 1 });
+    crease(sk);
+  },
+  items: [
+    { draw: oldCouch, wall: 'right', u: 0.35, v: 0.13, k: 0.25 },
+    // clear of the couch, whose card stands in front of it
+    { draw: cart, wall: 'right', u: 0.79, v: 0.1, k: 0.25 },
+    { draw: planTable, wall: 'right', u: 0.5, v: 0.47, k: 0.25 },
+    { draw: stool, wall: 'right', u: 0.8, v: 0.62, k: 0.25, small: true },
+    { draw: locker, wall: 'left', u: 0.09, v: 0.42, k: 0.25 },
+    { draw: shadeLamp, wall: 'left', u: 0.2, v: 0.74, k: 0.25 },
+  ],
+  glows: [
+    { wall: 'right', x: 50, y: 17, w: 64, h: 24, color: 'glowCool', flicker: 'tube' },
+    { wall: 'left', x: 52, y: 17, w: 56, h: 24, color: 'glowCool', flicker: 'tube' },
+  ],
+};
+return { hideout };
+})();
+
+// ---- src/rooms/rainbow.js
+const __rooms_rainbow = (() => {
+// The rainbow room: grey panels, one bright stripe round the walls, a rainbow on the floor
+// and a pair of steel doors that stay shut.
+
+const { Iso } = __iso;
+const { FLOOR, rectPts, rotRect, roundRect, bilinear, tint, edge, skirting, crease, legs, speckle } = __pieces;
+
+const BAND = [22, 60]; // top and bottom of the stripe on the walls
+const rainbow = (P) => [P.maroon, P.orange, P.yellow, P.green, P.blue, P.purple];
+
+/* ------------------------------------------------------------------ */
+/* Walls                                                                */
+/* ------------------------------------------------------------------ */
+
+function wallPanels(sk, P) {
+  tint(sk, P.fog, 0.45);
+  for (let x = 12.5; x < 100; x += 12.5) sk.line(x, 0.8, x, FLOOR, { w: 0.14, a: 0.4, passes: 1 });
+  for (const y of [10, 78]) sk.line(0.8, y, 99.2, y, { w: 0.14, a: 0.4, passes: 1 });
+}
+
+function stripes(sk, P, x0, x1) {
+  const colors = rainbow(P);
+  const h = (BAND[1] - BAND[0]) / colors.length;
+  colors.forEach((color, i) => {
+    const y = BAND[0] + i * h;
+    const band = rectPts(x0, y, x1 - x0, h);
+    sk.cover(band);
+    sk.washPoly(band, color, { a: 0.88, bleed: 0.06, layers: 2 });
+    if (i) sk.line(x0, y, x1, y, { w: 0.12, a: 0.3, passes: 1 });
+  });
+  sk.line(x0, BAND[0], x1, BAND[0], { w: 0.22, a: 0.7 });
+  sk.line(x0, BAND[1], x1, BAND[1], { w: 0.22, a: 0.7 });
+}
+
+/** The double doors in their white-tiled surround, a vent above. */
+function labDoors(sk, P) {
+  const sx = 35;
+  const sw = 30;
+  const sy = 24;
+  const surround = rectPts(sx, sy, sw, FLOOR - sy);
+  sk.cover(surround);
+  sk.washPoly(surround, P.paper, { a: 0.95, bleed: 0.04, layers: 1 });
+  for (let x = sx + 3.75; x < sx + sw - 0.1; x += 3.75) sk.line(x, sy, x, FLOOR, { w: 0.11, a: 0.4, passes: 1 });
+  for (let y = sy + 3.75; y < FLOOR; y += 3.75) sk.line(sx, y, sx + sw, y, { w: 0.11, a: 0.4, passes: 1 });
+  sk.rect(sx, sy, sw, FLOOR - sy, { w: 0.35 });
+
+  const dx = 40;
+  const dw = 20;
+  const dy = 36;
+  const doors = rectPts(dx, dy, dw, FLOOR - dy);
+  sk.cover(doors);
+  sk.washPoly(doors, P.ash, { a: 0.7, bleed: 0.08 });
+  sk.hatchPoly(rectPts(dx, dy, dw, 4), { a: 0.2, gap: 1.2 });
+  sk.rect(dx, dy, dw, FLOOR - dy, { w: 0.4 });
+  sk.line(dx + dw / 2, dy, dx + dw / 2, FLOOR, { w: 0.35 });
+  for (const px of [dx + dw / 2 - 3.8, dx + dw / 2 + 0.8]) {
+    const plate = rectPts(px, 60, 3, 8.5);
+    sk.cover(plate);
+    sk.washPoly(plate, P.coal, { a: 0.55, bleed: 0.04 });
+    sk.poly(plate, { w: 0.2, passes: 1 });
+    sk.line(px + 1.5, 62, px + 1.5, 66.5, { w: 0.4 });
+  }
+  for (const bx of [dx + dw / 2 - 1.2, dx + dw / 2 + 1.2]) sk.line(bx, FLOOR - 4, bx, FLOOR - 0.6, { w: 0.25, passes: 1 });
+
+  // the vent
+  const vx = 47;
+  const vy = 26.5;
+  const vent = rectPts(vx, vy, 6, 6);
+  sk.cover(vent);
+  sk.washPoly(vent, P.fog, { a: 0.6, bleed: 0.04, layers: 1 });
+  sk.rect(vx, vy, 6, 6, { w: 0.25 });
+  for (const r of [2.3, 1.6, 0.9]) sk.ellipse(vx + 3, vy + 3, r, r, { w: 0.13, passes: 1 });
+}
+
+/** A camera watching from up near the ceiling. `dir` is 1 to look right, -1 to look left. */
+function camera(sk, P, x, y, dir) {
+  sk.line(x, y - 4, x, y, { w: 0.3, passes: 1 });
+  sk.line(x - 1.2, y - 4, x + 1.2, y - 4, { w: 0.3, passes: 1 });
+  const body = [
+    [x - 1 * dir, y - 0.4],
+    [x + 4.6 * dir, y + 0.8],
+    [x + 4.2 * dir, y + 3.1],
+    [x - 1.4 * dir, y + 1.9],
+  ];
+  sk.cover(body);
+  sk.washPoly(body, P.coal, { a: 0.75, bleed: 0.04 });
+  sk.poly(body, { w: 0.22, passes: 1 });
+  sk.dot(x + 3.6 * dir, y + 1.9, 0.4, P.red, 1);
+}
+
+/** A set of nested, round-cornered panels in the rainbow's colours. */
+function nestedPanel(sk, P, x, y, w, h) {
+  [...rainbow(P)].reverse().forEach((color, i) => {
+    const d = i * 1.45;
+    const pts = roundRect(x + d, y + d, w - 2 * d, h - 2 * d, Math.max(0.6, 3 - i * 0.45));
+    sk.cover(pts);
+    sk.washPoly(pts, color, { a: 0.88, bleed: 0.05, layers: 2 });
+    sk.path(pts, { closed: true, w: 0.14, a: 0.5, passes: 1, jit: 0.03 });
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* Floor                                                                */
+/* ------------------------------------------------------------------ */
+
+/** The rainbow on the floor: a horseshoe opening towards the doors. */
+function horseshoe(sk, P) {
+  const cx = 54;
+  const cy = 58;
+  const foot = 80;
+  const R = 28;
+  const band = 3;
+  rainbow(P).forEach((color, i) => {
+    const r1 = R - i * band;
+    const r0 = r1 - band;
+    const pts = [
+      [cx - r1, foot],
+      ...sk.ellipsePts(cx, cy, r1, r1, 28, Math.PI, 2 * Math.PI),
+      [cx + r1, foot],
+      [cx + r0, foot],
+      ...sk.ellipsePts(cx, cy, r0, r0, 28, 2 * Math.PI, Math.PI),
+      [cx - r0, foot],
+    ];
+    sk.cover(pts);
+    sk.washPoly(pts, color, { a: 0.82, bleed: 0.1, layers: 2 });
+    sk.path(pts, { closed: true, w: 0.16, a: 0.45, passes: 1, jit: 0.04 });
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* Pop-up cards                                                         */
+/* ------------------------------------------------------------------ */
+
+/** A block upholstered in grey carpet. */
+function carpetBox(I, P, x, y, z, w, d, h) {
+  I.box(x, y, z, w, d, h, P.ash);
+  const X = x + w;
+  const Y = y + d;
+  const Z = z + h;
+  speckle(I.sk, I.quad([[x, Y, Z], [X, Y, Z], [X, Y, z], [x, Y, z]]), Math.round(w * h * 420));
+  speckle(I.sk, I.quad([[x, y, Z], [X, y, Z], [X, Y, Z], [x, Y, Z]]), Math.round(w * d * 420));
+}
+
+function stepBlocks(sk, P) {
+  const I = Iso.fit(sk, 1.5, 0.9, 0.6);
+  carpetBox(I, P, 0, 0, 0, 1.5, 0.9, 0.26);
+  carpetBox(I, P, 0, 0, 0.26, 0.85, 0.55, 0.3);
+  I.box(1.02, 0.34, 0.26, 0.3, 0.2, 0.1, P.yellow); // a case someone left out
+}
+
+function bench(sk, P) {
+  const I = Iso.fit(sk, 0.8, 0.42, 0.62);
+  carpetBox(I, P, 0, 0, 0, 0.8, 0.42, 0.26);
+  carpetBox(I, P, 0, 0, 0.26, 0.8, 0.1, 0.32);
+}
+
+function toyShelf(sk, P) {
+  const W = 1.0;
+  const T = 0.8;
+  const I = Iso.fit(sk, W, 0.32, 1.0);
+  I.box(0, 0, 0, W, 0.32, T, P.olive);
+  const item = (pts, color) => {
+    sk.cover(pts);
+    sk.washPoly(pts, color, { a: 0.9, bleed: 0.05, layers: 2 });
+    sk.poly(pts, { w: 0.18, passes: 1 });
+  };
+  const toys = [
+    (x, y, w, h) => {
+      item(rectPts(x + w * 0.08, y - h * 0.42, w * 0.3, h * 0.4), P.red);
+      item(rectPts(x + w * 0.42, y - h * 0.3, w * 0.24, h * 0.28), P.blue);
+      item(sk.ellipsePts(x + w * 0.82, y - h * 0.2, h * 0.19, h * 0.19, 14), P.yellow);
+    },
+    (x, y, w, h) => {
+      for (let i = 0; i < 4; i++) item(rectPts(x + w * 0.1, y - h * (0.14 + i * 0.13), w * 0.5, h * 0.11), P.cream); // trays
+      item(rectPts(x + w * 0.68, y - h * 0.5, w * 0.2, h * 0.48), P.green);
+    },
+    (x, y, w, h) => {
+      // a stack of rings
+      for (let i = 0; i < 4; i++) item(sk.ellipsePts(x + w * 0.26, y - h * (0.1 + i * 0.14), w * (0.2 - i * 0.035), h * 0.08, 14), rainbow(P)[i + 1]);
+      item(rectPts(x + w * 0.56, y - h * 0.34, w * 0.34, h * 0.32), P.orange);
+    },
+    (x, y, w, h) => {
+      item(rectPts(x + w * 0.08, y - h * 0.6, w * 0.36, h * 0.58), P.yellow); // a case
+      sk.line(x + w * 0.2, y - h * 0.6, x + w * 0.32, y - h * 0.6, { w: 0.4 });
+      item(rectPts(x + w * 0.54, y - h * 0.26, w * 0.16, h * 0.24), P.purple);
+      item(rectPts(x + w * 0.72, y - h * 0.4, w * 0.16, h * 0.38), P.maroon);
+    },
+  ];
+  const cubbies = [
+    [0.05, 0.06],
+    [0.525, 0.06],
+    [0.05, 0.43],
+    [0.525, 0.43],
+  ];
+  cubbies.forEach(([cx, cz], i) => {
+    const hole = [I.front(cx, cz + 0.32), I.front(cx + 0.425, cz + 0.32), I.front(cx + 0.425, cz), I.front(cx, cz)];
+    sk.cover(hole);
+    sk.washPoly(hole, P.paper, { a: 0.95, bleed: 0.04, layers: 1 });
+    sk.hatchPoly([hole[0], hole[1], I.front(cx + 0.425, cz + 0.26), I.front(cx, cz + 0.26)], { a: 0.22, gap: 1.1 });
+    const [bx, by] = I.front(cx, cz);
+    toys[i](bx, by, 0.425 * I.s, 0.32 * I.s);
+    sk.poly(hole, { w: 0.2, passes: 1 });
+  });
+  // on top: a yellow case and a pair of trays
+  I.box(0.1, 0.06, T, 0.34, 0.2, 0.1, P.yellow);
+  I.box(0.58, 0.06, T, 0.3, 0.2, 0.04, P.cream);
+  I.box(0.6, 0.07, T + 0.04, 0.3, 0.2, 0.04, P.cream);
+}
+
+/** The round table with a white chair either side, a drawing left half finished. */
+function tableSet(sk, P) {
+  const I = Iso.fit(sk, 1.5, 0.7, 0.9);
+  // a white chair on chrome legs; its back is at the far end or the near end
+  const chair = (x, backNear) => {
+    legs(I, [[x + 0.04, 0.17], [x + 0.33, 0.17], [x + 0.04, 0.5], [x + 0.33, 0.5]], 0.42, P.ash, 0.03);
+    I.box(x + 0.02, 0.15, 0.42, 0.36, 0.4, 0.04, P.fog);
+    I.box(backNear ? x + 0.35 : x + 0.02, 0.15, 0.46, 0.03, 0.4, 0.4, P.fog);
+  };
+  chair(0, false);
+  legs(I, [[0.56, 0.16], [0.91, 0.16], [0.56, 0.51], [0.91, 0.51]], 0.68, P.ash, 0.03);
+  I.cyl(0.75, 0.35, 0.68, 0.34, 0.04, P.sage, { top: P.sage, topA: 0.75 });
+  const z = 0.72;
+  const f = bilinear(
+    I.face(
+      rotRect(0.73, 0.38, 0.3, 0.22, 0.3).map(([x, y]) => [x, y, z]),
+      P.paper,
+      { a: 0.95, w: 0.18 },
+    ),
+  );
+  sk.washPath([f(0.15, 0.7), f(0.35, 0.3), f(0.6, 0.6), f(0.85, 0.25)], P.red, { w: 0.5, a: 1 });
+  for (const [x, y, ang, color] of [
+    [0.95, 0.3, 0.5, P.blue],
+    [0.96, 0.4, -0.2, P.green],
+    [0.55, 0.26, 1.2, P.orange],
+  ]) {
+    const a = I.p([x - Math.cos(ang) * 0.05, y - Math.sin(ang) * 0.05, z]);
+    const b = I.p([x + Math.cos(ang) * 0.05, y + Math.sin(ang) * 0.05, z]);
+    sk.washPath([a, b], color, { w: 0.7, a: 1 });
+    sk.line(...a, ...b, { w: 0.1, passes: 1, a: 0.6 });
+  }
+  chair(1.1, true);
+}
+
+/** A shelf unit holding yellow carry cases. */
+function caseShelf(sk, P) {
+  const W = 0.8;
+  const T = 0.95;
+  const I = Iso.fit(sk, W, 0.4, 1.0);
+  I.box(0, 0, 0, W, 0.4, T, P.ash);
+  speckle(sk, I.quad([[W, 0.4, T], [W, 0, T], [W, 0, 0], [W, 0.4, 0]]), 120);
+  for (let r = 0; r < 3; r++) {
+    const zb = 0.06 + r * 0.3;
+    const hole = [I.front(0.07, zb + 0.24), I.front(W - 0.07, zb + 0.24), I.front(W - 0.07, zb), I.front(0.07, zb)];
+    sk.cover(hole);
+    sk.washPoly(hole, P.paper, { a: 0.95, bleed: 0.04, layers: 1 });
+    const [bx, by] = I.front(0.07, zb);
+    const w = (W - 0.14) * I.s;
+    const h = 0.24 * I.s;
+    const x = bx + w * (r === 1 ? 0.34 : 0.1);
+    const box = rectPts(x, by - h * 0.62, w * 0.56, h * 0.6);
+    sk.cover(box);
+    sk.washPoly(box, P.yellow, { a: 0.92, bleed: 0.05, layers: 2 });
+    sk.poly(box, { w: 0.2, passes: 1 });
+    sk.line(x + w * 0.2, by - h * 0.62, x + w * 0.36, by - h * 0.62, { w: 0.4 });
+    sk.poly(hole, { w: 0.2, passes: 1 });
+  }
+}
+
+/** Wooden building blocks, stacked into a little house. */
+function blockTower(sk, P) {
+  const I = Iso.fit(sk, 0.5, 0.4, 0.62);
+  I.box(0.02, 0.1, 0, 0.12, 0.12, 0.24, P.wood);
+  I.box(0.32, 0.1, 0, 0.12, 0.12, 0.24, P.wood);
+  I.box(0, 0.08, 0.24, 0.46, 0.16, 0.08, P.wood);
+  I.box(0.16, 0.1, 0.32, 0.14, 0.12, 0.14, P.green);
+  I.face([[0.3, 0.22, 0.46], [0.3, 0.1, 0.46], [0.23, 0.1, 0.56], [0.23, 0.22, 0.56]], P.red, { a: 0.8 });
+  I.face([[0.16, 0.22, 0.46], [0.3, 0.22, 0.46], [0.23, 0.22, 0.56]], P.red, { a: 0.9 });
+}
+
+/* ------------------------------------------------------------------ */
+/* The room                                                             */
+/* ------------------------------------------------------------------ */
+
+const rainbowRoom = {
+  title: 'the rainbow room',
+  mood: 'soft blocks, bright stripes and a door that stays shut',
+  right(sk, P) {
+    wallPanels(sk, P);
+    stripes(sk, P, 0.8, 99.2);
+    labDoors(sk, P);
+    camera(sk, P, 8, 14, 1);
+    skirting(sk, P.ash);
+    edge(sk);
+  },
+  left(sk, P) {
+    wallPanels(sk, P);
+    stripes(sk, P, 28, 99.2);
+    sk.line(28, BAND[0], 28, BAND[1], { w: 0.22, a: 0.7 });
+    nestedPanel(sk, P, 4, 17, 20, 48);
+    camera(sk, P, 92, 14, -1);
+    skirting(sk, P.ash);
+    edge(sk);
+  },
+  floor(sk, P) {
+    sk.washRect(0, 0, 100, 100, P.fog, { a: 0.28, bleed: 0.2, layers: 2 });
+    for (let i = 10; i < 100; i += 10) {
+      sk.line(i, 0.8, i, 99.2, { w: 0.13, a: 0.3, passes: 1 });
+      sk.line(0.8, i, 99.2, i, { w: 0.13, a: 0.3, passes: 1 });
+    }
+    horseshoe(sk, P);
+    // floor cushions, by the bench
+    for (const [u, v, ang] of [
+      [0.91, 0.27, 0.2],
+      [0.92, 0.46, -0.3],
+    ]) {
+      const pad = rotRect(u * 100, 100 - v * 100, 8.5, 8.5, ang);
+      sk.cover(pad);
+      sk.washPoly(pad, P.ash, { a: 0.9, bleed: 0.1 });
+      sk.poly(pad, { w: 0.28 });
+      sk.poly(rotRect(u * 100, 100 - v * 100, 6.6, 6.6, ang), { w: 0.12, a: 0.5, passes: 1 });
+    }
+    crease(sk);
+  },
+  items: [
+    { draw: toyShelf, wall: 'right', u: 0.18, v: 0.06, k: 0.25 },
+    { draw: bench, wall: 'right', u: 0.78, v: 0.07, k: 0.25 },
+    { draw: blockTower, wall: 'right', u: 0.84, v: 0.62, k: 0.22, small: true },
+    { draw: stepBlocks, wall: 'left', u: 0.125, v: 0.3, k: 0.23 },
+    { draw: tableSet, wall: 'left', u: 0.3, v: 0.63, k: 0.25 },
+    { draw: caseShelf, wall: 'left', u: 0.09, v: 0.79, k: 0.25 },
+  ],
+};
+return { rainbowRoom };
+})();
+
+// ---- src/rooms/classroom.js
+const __rooms_classroom = (() => {
+// The science classroom: two-tone walls, blinds half open, a board of paper plates,
+// the teacher's desk at the front and rows of desks facing it.
+
+const { Iso } = __iso;
+const { FLOOR, rectPts, rotRect, bilinear, tint, edge, skirting, picture, shelfBoard, tubeLight, crease, tiles, legs, } = __pieces;
+
+const DADO = 56; // cream above this line, green below
+
+/* ------------------------------------------------------------------ */
+/* Walls                                                                */
+/* ------------------------------------------------------------------ */
+
+function twoTone(sk, P) {
+  tint(sk, P.cream, 0.45, 0, DADO);
+  tint(sk, P.sage, 0.7, DADO, FLOOR);
+  sk.line(0.8, DADO, 99.2, DADO, { w: 0.25, a: 0.7 });
+}
+
+/** One paper plate from the display: a cell, a little further along in dividing. */
+function plate(sk, P, cx, cy, r, stage) {
+  const rim = sk.ellipsePts(cx, cy, r, r, 18);
+  sk.cover(rim);
+  sk.washPoly(rim, P.paper, { a: 0.95, bleed: 0.04, layers: 1 });
+  sk.ellipse(cx, cy, r, r, { w: 0.2, passes: 1 });
+  sk.ellipse(cx, cy, r * 0.72, r * 0.72, { w: 0.1, passes: 1, a: 0.4 });
+  const n = [1, 1, 2, 2, 4, 4, 8, 8][stage];
+  const ring = stage < 2 ? 0 : stage % 2 ? 0.36 : 0.2;
+  const size = r * (n === 1 ? 0.34 - (stage ? 0 : 0.1) : n === 2 ? 0.24 : n === 4 ? 0.18 : 0.12);
+  for (let i = 0; i < n; i++) {
+    const t = (i / n) * Math.PI * 2 + 0.4;
+    sk.washEllipse(cx + Math.cos(t) * r * ring, cy + Math.sin(t) * r * ring, size, size, P.red, { a: 0.9, layers: 1 });
+  }
+}
+
+function bulletinBoard(sk, P, x, y, w, h) {
+  const frame = rectPts(x, y, w, h);
+  sk.cover(frame);
+  sk.washPoly(frame, P.wood, { a: 0.8, bleed: 0.1 });
+  const cork = rectPts(x + 1.4, y + 1.4, w - 2.8, h - 2.8);
+  sk.cover(cork);
+  sk.washPoly(cork, P.yellow, { a: 0.8, bleed: 0.1 });
+  sk.rect(x, y, w, h, { w: 0.4 });
+  sk.rect(x + 1.4, y + 1.4, w - 2.8, h - 2.8, { w: 0.2, passes: 1 });
+  // a heading strip
+  const head = rectPts(x + w * 0.25, y + 2.6, w * 0.4, 3);
+  sk.cover(head);
+  sk.washPoly(head, P.paper, { a: 0.95, layers: 1 });
+  sk.poly(head, { w: 0.14, passes: 1 });
+  sk.line(x + w * 0.29, y + 4.1, x + w * 0.61, y + 4.1, { w: 0.25, passes: 1 });
+  // eight plates in two rows, with arrows from one to the next
+  const step = w * 0.2;
+  for (let i = 0; i < 8; i++) {
+    const px = x + w * 0.12 + (i % 4) * step;
+    const py = y + h * (i < 4 ? 0.44 : 0.77);
+    plate(sk, P, px, py, 3.2, i);
+    if (i % 4 < 3) {
+      sk.line(px + 3.7, py, px + step - 3.9, py, { w: 0.14, passes: 1, a: 0.6 });
+      sk.line(px + step - 4.6, py - 0.6, px + step - 3.9, py, { w: 0.12, passes: 1, a: 0.6 });
+    }
+  }
+  // notes pinned down the right-hand side
+  for (let i = 0; i < 3; i++) {
+    const nx = x + w * 0.855;
+    const ny = y + 6.5 + i * 7.4;
+    const note = rectPts(nx, ny, 4.4, 5.6);
+    sk.cover(note);
+    sk.washPoly(note, [P.paper, P.cream, P.rose][i], { a: 0.92, layers: 1 });
+    sk.poly(note, { w: 0.14, passes: 1 });
+    for (const dy of [1.6, 2.8, 4]) sk.line(nx + 0.7, ny + dy, nx + 3.6, ny + dy, { w: 0.1, passes: 1, a: 0.6 });
+  }
+}
+
+/** A window with its venetian blind down, daylight coming through in bars. */
+function blindWindow(sk, P, x, y, w, h) {
+  const frame = rectPts(x - 1.6, y - 1.6, w + 3.2, h + 3.2);
+  sk.cover(frame);
+  sk.washPoly(frame, P.cream, { a: 0.9, bleed: 0.06 });
+  const pane = rectPts(x, y, w, h);
+  sk.cover(pane);
+  sk.washPoly(pane, P.star, { a: 0.9, bleed: 0.04 });
+  for (let yy = y + 1.6; yy < y + h - 0.4; yy += 1.55) {
+    sk.washRect(x + 0.2, yy - 0.55, w - 0.4, 0.6, P.cream, { a: 0.6, bleed: 0.02, layers: 1 });
+    sk.line(x + 0.3, yy, x + w - 0.3, yy, { w: 0.14, a: 0.5, passes: 1, wob: 0.3 });
+  }
+  for (const k of [0.22, 0.78]) sk.line(x + w * k, y, x + w * k, y + h, { w: 0.12, a: 0.45, passes: 1 });
+  // head rail, pull cord, sill
+  sk.washRect(x, y, w, 1.5, P.cream, { a: 0.9, layers: 1 });
+  sk.rect(x, y, w, 1.5, { w: 0.2, passes: 1 });
+  sk.line(x + w - 2, y + 1.5, x + w - 2, y + h * 0.6, { w: 0.12, passes: 1 });
+  sk.ellipse(x + w - 2, y + h * 0.6 + 0.6, 0.35, 0.6, { w: 0.14, passes: 1 });
+  sk.rect(x - 1.6, y - 1.6, w + 3.2, h + 3.2, { w: 0.4 });
+  sk.rect(x, y, w, h, { w: 0.25 });
+  const sill = rectPts(x - 3, y + h + 1.6, w + 6, 2);
+  sk.cover(sill);
+  sk.washPoly(sill, P.cream, { a: 0.9, layers: 1 });
+  sk.poly(sill, { w: 0.3 });
+}
+
+function jarShelf(sk, P, x, y, w) {
+  shelfBoard(sk, x, y, w, P);
+  for (const [dx, jw, jh, color] of [
+    [1.5, 3, 5.4, P.sky],
+    [5.4, 2.6, 4.2, P.green],
+    [8.8, 3.2, 6, P.yellow],
+    [12.8, 2.4, 3.8, P.rose],
+  ]) {
+    const body = rectPts(x + dx, y - jh, jw, jh);
+    sk.cover(body);
+    sk.washPoly(body, color, { a: 0.55, bleed: 0.05 });
+    sk.poly(body, { w: 0.2, passes: 1 });
+    sk.rect(x + dx + 0.3, y - jh - 0.7, jw - 0.6, 0.7, { w: 0.16, passes: 1 });
+    sk.line(x + dx + 0.4, y - jh * 0.45, x + dx + jw - 0.4, y - jh * 0.45, { w: 0.1, passes: 1, a: 0.5 });
+  }
+}
+
+/** A basket of trailing leaves and yellow flowers, hung from the ceiling. */
+function hangingPlant(sk, P, x, y) {
+  for (const dx of [-3, 0, 3]) sk.line(x, 0.8, x + dx, y + 8, { w: 0.12, passes: 1 });
+  for (let i = 0; i < 7; i++) {
+    const sx = x - 3.5 + i * 1.2;
+    const len = sk.r(5, 14);
+    const tip = [sx + sk.j(2.5), y + 9 + len];
+    sk.path(
+      [
+        [sx, y + 8.5],
+        [(sx + tip[0]) / 2 + sk.j(1), y + 8.5 + len * 0.5],
+        tip,
+      ],
+      { w: 0.14, passes: 1, color: P.moss },
+    );
+    for (let k = 1; k <= 3; k++) {
+      sk.washEllipse(sx + ((tip[0] - sx) * k) / 3.2 + sk.j(0.6), y + 8.5 + (len * k) / 3.2, 1, 0.6, P.leaf, { a: 0.8, layers: 1 });
+    }
+    sk.dot(tip[0], tip[1], 0.6, P.yellow, 1);
+  }
+  const pot = [
+    [x - 4, y + 8],
+    [x + 4, y + 8],
+    [x + 2.8, y + 13],
+    [x - 2.8, y + 13],
+  ];
+  sk.cover(pot);
+  sk.washPoly(pot, P.wood, { a: 0.8, bleed: 0.06 });
+  sk.hatchPoly(pot, { angle: 0.6, gap: 0.9, a: 0.3 });
+  sk.poly(pot, { w: 0.25 });
+}
+
+/* ------------------------------------------------------------------ */
+/* Pop-up cards                                                         */
+/* ------------------------------------------------------------------ */
+
+/** The lab counter along the wall: cupboards below, specimens and a microscope on top. */
+function labCounter(sk, P) {
+  const W = 1.7;
+  const T = 0.72;
+  const I = Iso.fit(sk, W, 0.36, 1.2);
+  I.box(0.04, 0.02, 0, W - 0.08, 0.3, 0.06, P.umber);
+  I.box(0, 0, 0.06, W, 0.36, T - 0.06, P.wood);
+  for (let i = 0; i < 4; i++) {
+    const x = 0.05 + i * 0.41;
+    sk.poly([I.front(x, 0.68), I.front(x + 0.36, 0.68), I.front(x + 0.36, 0.58), I.front(x, 0.58)], { w: 0.18, passes: 1 });
+    sk.poly([I.front(x, 0.54), I.front(x + 0.36, 0.54), I.front(x + 0.36, 0.1), I.front(x, 0.1)], { w: 0.18, passes: 1 });
+    sk.line(...I.front(x + 0.18, 0.1), ...I.front(x + 0.18, 0.54), { w: 0.14, passes: 1, a: 0.7 });
+    sk.ellipse(...I.front(x + 0.18, 0.63), 0.5, 0.5, { w: 0.18, passes: 1 });
+  }
+  I.box(-0.02, 0, T, W + 0.04, 0.38, 0.04, P.coal);
+  const z = T + 0.04;
+  // specimen jars
+  I.cyl(0.14, 0.16, z, 0.06, 0.17, P.sky, { a: 0.5 });
+  I.cyl(0.3, 0.2, z, 0.05, 0.12, P.green, { a: 0.5 });
+  I.cyl(0.44, 0.15, z, 0.055, 0.2, P.yellow, { a: 0.5 });
+  // a microscope
+  I.box(0.66, 0.12, z, 0.18, 0.14, 0.03, P.coal);
+  I.box(0.8, 0.17, z + 0.03, 0.035, 0.04, 0.24, P.coal);
+  I.box(0.68, 0.14, z + 0.11, 0.12, 0.1, 0.015, P.ash);
+  const tube = [I.p([0.82, 0.19, z + 0.27]), I.p([0.72, 0.19, z + 0.15])];
+  sk.maskPath(tube, 2.4);
+  sk.washPath(tube, P.coal, { w: 1.8, a: 1 });
+  sk.path(tube, { w: 1.9, passes: 1, a: 0.9 });
+  // textbooks
+  I.box(1.0, 0.1, z, 0.3, 0.2, 0.05, P.rust);
+  I.box(1.02, 0.11, z + 0.05, 0.28, 0.19, 0.045, P.blue);
+  I.box(1.01, 0.1, z + 0.095, 0.26, 0.2, 0.04, P.mustard);
+  // a globe
+  I.cyl(1.5, 0.18, z, 0.07, 0.02, P.umber);
+  I.box(1.49, 0.17, z + 0.02, 0.02, 0.02, 0.06, P.umber);
+  const [gx, gy] = I.p([1.5, 0.18, z + 0.2]);
+  const r = 0.13 * I.s;
+  const ball = sk.ellipsePts(gx, gy, r, r, 22);
+  sk.cover(ball);
+  sk.maskPoly(ball);
+  sk.washPoly(ball, P.sky, { a: 0.8, bleed: 0.06 });
+  sk.washEllipse(gx - r * 0.3, gy - r * 0.2, r * 0.35, r * 0.45, P.moss, { a: 0.8, layers: 1 });
+  sk.washEllipse(gx + r * 0.4, gy + r * 0.25, r * 0.28, r * 0.3, P.moss, { a: 0.8, layers: 1 });
+  sk.path(ball, { closed: true, w: 0.25 });
+  sk.ellipse(gx, gy, r, r * 0.3, { w: 0.12, passes: 1, a: 0.6 });
+}
+
+function teacherDesk(sk, P) {
+  const I = Iso.fit(sk, 1.2, 0.6, 1.2);
+  I.box(0.03, 0.04, 0, 0.32, 0.52, 0.7, P.wood);
+  I.box(0.35, 0.5, 0.18, 0.5, 0.03, 0.52, P.wood); // the modesty panel
+  I.box(0.85, 0.04, 0, 0.32, 0.52, 0.7, P.wood);
+  for (const x of [0.06, 0.88]) {
+    sk.poly(I.quad([[x, 0.56, 0.62], [x + 0.26, 0.56, 0.62], [x + 0.26, 0.56, 0.08], [x, 0.56, 0.08]]), { w: 0.16, passes: 1, a: 0.7 });
+  }
+  I.box(0, 0, 0.7, 1.2, 0.6, 0.05, P.wood);
+  const z = 0.75;
+  // blotter, and a sheet being marked
+  I.face([[0.4, 0.14, z], [0.8, 0.14, z], [0.8, 0.46, z], [0.4, 0.46, z]], P.sage, { a: 0.8, w: 0.2 });
+  const f = bilinear(
+    I.face(
+      rotRect(0.6, 0.3, 0.2, 0.26, 0.12).map(([x, y]) => [x, y, z]),
+      P.paper,
+      { a: 0.95, w: 0.16 },
+    ),
+  );
+  for (const t of [0.25, 0.42, 0.59, 0.76]) sk.line(...f(0.15, t), ...f(0.85, t), { w: 0.1, passes: 1, a: 0.6 });
+  // two books and an apple for the teacher
+  I.box(0.06, 0.12, z, 0.26, 0.2, 0.05, P.rust);
+  I.box(0.08, 0.13, z + 0.05, 0.24, 0.19, 0.045, P.green);
+  const [ax, ay] = I.p([0.2, 0.22, z + 0.095]);
+  const apple = sk.ellipsePts(ax, ay - 0.045 * I.s, 0.045 * I.s, 0.045 * I.s, 14);
+  sk.cover(apple);
+  sk.maskPoly(apple, 0.3);
+  sk.washPoly(apple, P.red, { a: 0.95, bleed: 0.04 });
+  sk.path(apple, { closed: true, w: 0.2, passes: 1 });
+  sk.line(ax, ay - 0.09 * I.s, ax + 0.4, ay - 0.11 * I.s, { w: 0.2, passes: 1 });
+  // a desk lamp, bent over the work
+  I.cyl(1.04, 0.16, z, 0.07, 0.02, P.coal);
+  const arm = [I.p([1.04, 0.16, z + 0.02]), I.p([1.06, 0.16, z + 0.3]), I.p([0.92, 0.2, z + 0.38])];
+  sk.maskPath(arm, 1.4);
+  sk.path(arm, { w: 0.5 });
+  I.cyl(0.9, 0.22, z + 0.27, 0.1, 0.1, P.cream, { rTop: 0.04, a: 0.8 });
+  // a mug of pencils
+  I.cyl(1.04, 0.44, z, 0.04, 0.09, P.blue, { top: P.coal, topA: 0.8 });
+  const [mx, my] = I.p([1.04, 0.44, z + 0.09]);
+  for (const [dx, color] of [
+    [-0.7, P.yellow],
+    [0.1, P.red],
+    [0.8, P.yellow],
+  ]) {
+    const pencil = [
+      [mx + dx * 0.4, my],
+      [mx + dx, my - 4.2],
+    ];
+    sk.maskPath(pencil, 0.9);
+    sk.washPath(pencil, color, { w: 0.5, a: 1 });
+    sk.line(...pencil[0], ...pencil[1], { w: 0.12, passes: 1 });
+  }
+}
+
+/** The teacher's chair, facing out into the room. */
+function teacherChair(sk, P) {
+  const I = Iso.fit(sk, 0.5, 0.5, 0.95);
+  legs(I, [[0.04, 0.04], [0.42, 0.04], [0.04, 0.42], [0.42, 0.42]], 0.42, P.umber, 0.04);
+  I.box(0.02, 0.02, 0.42, 0.46, 0.46, 0.06, P.mustard);
+  I.box(0.04, 0.02, 0.48, 0.05, 0.05, 0.42, P.umber);
+  I.box(0.41, 0.02, 0.48, 0.05, 0.05, 0.42, P.umber);
+  I.box(0.02, 0.01, 0.72, 0.46, 0.06, 0.18, P.mustard);
+}
+
+/** A chair with a writing arm, seen from behind: it faces the spine end of its wall. */
+function studentDesk(sk, P) {
+  const I = Iso.fit(sk, 0.75, 0.5, 0.92);
+  const tube = (x, y, z0, z1) => I.box(x, y, z0, 0.03, 0.03, z1 - z0, P.sage, { hatch: false });
+  tube(0.08, 0.05, 0, 0.66);
+  tube(0.64, 0.05, 0, 0.44);
+  I.box(0.34, 0.07, 0.2, 0.3, 0.36, 0.015, P.sage); // the book rack under the seat
+  tube(0.08, 0.42, 0, 0.66);
+  tube(0.64, 0.42, 0, 0.44);
+  I.box(0.3, 0.04, 0.44, 0.4, 0.42, 0.04, P.wood); // seat
+  I.box(0, 0.02, 0.66, 0.42, 0.46, 0.04, P.wood); // writing arm
+  I.face(
+    rotRect(0.2, 0.25, 0.2, 0.26, 0.2).map(([x, y]) => [x, y, 0.7]),
+    P.paper,
+    { a: 0.95, w: 0.18 },
+  );
+  I.box(0.66, 0.04, 0.5, 0.035, 0.42, 0.36, P.wood); // back rest
+}
+
+/** A tall glass-fronted cabinet of things worth looking at. */
+function displayCabinet(sk, P) {
+  const W = 0.85;
+  const T = 1.85;
+  const I = Iso.fit(sk, W, 0.3, 2.0);
+  I.box(0, 0, 0, W, 0.3, T, P.wood);
+  // the glazed upper half
+  const zb = 0.64;
+  const zt = T - 0.08;
+  const glass = [I.front(0.06, zt), I.front(W - 0.06, zt), I.front(W - 0.06, zb), I.front(0.06, zb)];
+  sk.cover(glass);
+  sk.washPoly(glass, P.sky, { a: 0.35, bleed: 0.05 });
+  const [bx, by] = I.front(0.06, zb);
+  const w = (W - 0.12) * I.s;
+  const h = (zt - zb) * I.s;
+  const item = (pts, color, a = 0.9) => {
+    sk.cover(pts);
+    sk.washPoly(pts, color, { a, bleed: 0.05, layers: 2 });
+    sk.poly(pts, { w: 0.18, passes: 1 });
+  };
+  const shelf = (k) => by - h * k;
+  // bottom shelf: a globe and a row of books
+  const gr = h * 0.13;
+  item(sk.ellipsePts(bx + w * 0.2, shelf(0) - gr - 0.6, gr, gr, 16), P.sky);
+  sk.washEllipse(bx + w * 0.17, shelf(0) - gr - 1, gr * 0.4, gr * 0.5, P.moss, { a: 0.8, layers: 1 });
+  for (let i = 0; i < 5; i++) item(rectPts(bx + w * (0.5 + i * 0.085), shelf(0) - h * 0.24, w * 0.07, h * 0.24), [P.rust, P.green, P.mustard, P.blue, P.rust][i]);
+  // middle shelf: flasks
+  for (const [k, color] of [
+    [0.16, P.green],
+    [0.4, P.rose],
+    [0.66, P.yellow],
+  ]) {
+    const fx = bx + w * k;
+    const fy = shelf(0.36);
+    const flask = [
+      [fx - 2.2, fy],
+      [fx + 2.2, fy],
+      [fx + 0.6, fy - 4],
+      [fx + 0.6, fy - 6],
+      [fx - 0.6, fy - 6],
+      [fx - 0.6, fy - 4],
+    ];
+    item(flask, color, 0.6);
+  }
+  // top shelf: a model of the planets
+  for (const [k, r, color] of [
+    [0.2, 1.8, P.orange],
+    [0.42, 1.1, P.blue],
+    [0.6, 2.3, P.yellow],
+    [0.8, 0.9, P.red],
+  ]) {
+    item(sk.ellipsePts(bx + w * k, shelf(0.72) - r - 0.4, r, r, 14), color);
+  }
+  for (const k of [0.36, 0.72]) sk.line(bx, shelf(k), bx + w, shelf(k), { w: 0.3 });
+  sk.line(bx + w / 2, by, bx + w / 2, by - h, { w: 0.3 });
+  sk.poly(glass, { w: 0.3 });
+  // cupboard doors below
+  for (const x of [0.06, W / 2 + 0.01]) {
+    sk.poly([I.front(x, 0.56), I.front(x + W / 2 - 0.07, 0.56), I.front(x + W / 2 - 0.07, 0.08), I.front(x, 0.08)], { w: 0.2, passes: 1 });
+  }
+  for (const x of [W / 2 - 0.05, W / 2 + 0.05]) sk.ellipse(...I.front(x, 0.34), 0.5, 0.5, { w: 0.18, passes: 1 });
+  // rolled-up charts on top
+  I.box(0.1, 0.08, T, 0.62, 0.07, 0.07, P.cream);
+  I.box(0.16, 0.16, T, 0.5, 0.07, 0.07, P.cream);
+}
+
+function wasteBin(sk, P) {
+  const I = Iso.fit(sk, 0.34, 0.34, 0.4);
+  I.cyl(0.17, 0.17, 0, 0.12, 0.34, P.coal, { rTop: 0.15, top: P.coal, topA: 0.9, a: 0.85 });
+}
+
+/* ------------------------------------------------------------------ */
+/* The room                                                             */
+/* ------------------------------------------------------------------ */
+
+const classroom = {
+  title: 'the science classroom',
+  mood: 'desks in rows, paper plates on the board, the bell about to ring',
+  right(sk, P) {
+    twoTone(sk, P);
+    tubeLight(sk, P, 22, 5, 56);
+    bulletinBoard(sk, P, 28, 16, 46, 30);
+    jarShelf(sk, P, 5, 34, 18);
+    picture(sk, 80, 20, 14, 17, P, P.orange, (x, y, w, h) => {
+      // an erupting volcano
+      const cone = [
+        [x + w * 0.08, y + h],
+        [x + w * 0.4, y + h * 0.42],
+        [x + w * 0.6, y + h * 0.42],
+        [x + w * 0.92, y + h],
+      ];
+      sk.washPoly(cone, P.umber, { a: 0.85, bleed: 0.1, layers: 1 });
+      sk.poly(cone, { w: 0.18, passes: 1, closed: false });
+      sk.washEllipse(x + w * 0.5, y + h * 0.3, w * 0.2, h * 0.14, P.red, { a: 0.85, layers: 1 });
+    });
+    skirting(sk, P.umber);
+    edge(sk);
+  },
+  left(sk, P) {
+    twoTone(sk, P);
+    blindWindow(sk, P, 10, 12, 28, 40);
+    blindWindow(sk, P, 46, 12, 28, 40);
+    hangingPlant(sk, P, 42, 0);
+    picture(sk, 82, 15, 12, 25, P, P.cream, (x, y, w, h) => {
+      // an anatomy chart
+      const cx = x + w / 2;
+      sk.ellipse(cx, y + h * 0.13, w * 0.16, h * 0.07, { w: 0.18, passes: 1 });
+      sk.line(cx, y + h * 0.2, cx, y + h * 0.58, { w: 0.2, passes: 1 });
+      for (let i = 0; i < 4; i++) {
+        const ry = y + h * (0.27 + i * 0.06);
+        sk.path(
+          [
+            [cx - w * 0.22, ry + 1],
+            [cx, ry],
+            [cx + w * 0.22, ry + 1],
+          ],
+          { w: 0.12, passes: 1 },
+        );
+      }
+      sk.line(cx - w * 0.2, y + h * 0.6, cx + w * 0.2, y + h * 0.6, { w: 0.2, passes: 1 });
+      for (const s of [-1, 1]) {
+        sk.line(cx + s * w * 0.16, y + h * 0.6, cx + s * w * 0.2, y + h * 0.93, { w: 0.16, passes: 1 });
+        sk.line(cx + s * w * 0.24, y + h * 0.25, cx + s * w * 0.34, y + h * 0.56, { w: 0.14, passes: 1 });
+      }
+    });
+    skirting(sk, P.umber);
+    edge(sk);
+  },
+  floor(sk, P) {
+    tiles(sk, 8, P.cream, P.paper, 0.4);
+    // speckled lino
+    for (let i = 0; i < 260; i++) {
+      const x = sk.r(1, 99);
+      const y = sk.r(1, 99);
+      sk.line(x, y, x + 0.25, y + 0.1, { w: 0.12, a: 0.3, passes: 1, wob: 0 });
+    }
+    // daylight through the blinds, falling across the floor in bars
+    for (const y0 of [12, 48]) {
+      for (let k = 0; k < 5; k++) {
+        const y = y0 + k * 5.6;
+        sk.washPoly(
+          [
+            [1, y],
+            [1, y + 3.2],
+            [40, y + 15],
+            [40, y + 11.8],
+          ],
+          P.star,
+          { a: 0.45, bleed: 0.3, layers: 1 },
+        );
+      }
+    }
+    crease(sk);
+  },
+  items: [
+    { draw: labCounter, wall: 'right', u: 0.46, v: 0.05, k: 0.25 },
+    { draw: teacherChair, wall: 'right', u: 0.62, v: 0.165, k: 0.24, small: true },
+    { draw: teacherDesk, wall: 'right', u: 0.64, v: 0.33, k: 0.26 },
+    { draw: wasteBin, wall: 'right', u: 0.85, v: 0.5, k: 0.26, small: true },
+    { draw: displayCabinet, wall: 'left', u: 0.05, v: 0.2, k: 0.26 },
+    {
+      draw: studentDesk,
+      wall: 'left',
+      k: 0.25,
+      at: [
+        [0.16, 0.44],
+        [0.16, 0.7],
+        [0.38, 0.46],
+        [0.38, 0.72],
+      ],
+    },
+  ],
+  glows: [
+    { wall: 'left', x: 24, y: 32, w: 46, h: 62, color: 'star', strength: 0.45 },
+    { wall: 'left', x: 60, y: 32, w: 46, h: 62, color: 'star', strength: 0.45 },
+    { wall: 'right', x: 50, y: 6.5, w: 70, h: 20, color: 'glowCool', flicker: 'tube', strength: 0.6 },
+  ],
+};
+return { classroom };
+})();
+
+// ---- src/rooms/upside.js
+const __rooms_upside = (() => {
+// The upside down: the hall of a grand old house, its staircase swallowed by vines.
+// The lamps are somehow still lit.
+
+const { Iso } = __iso;
+const { FLOOR, rectPts, bilinear, wander, tint, edge, skirting, wainscot, picture, crease, planks, legs, tentacle, membrane, vines, } = __pieces;
+
+const DADO = 52; // plaster above this line, dark panelling below
+
+/* ------------------------------------------------------------------ */
+/* Walls                                                                */
+/* ------------------------------------------------------------------ */
+
+function oldWall(sk, P) {
+  tint(sk, P.sage, 0.55, 0, DADO);
+  sk.washRect(0, 0, 100, DADO, P.umber, { a: 0.2, bleed: 0.4, layers: 2 });
+  sk.washRect(0, 0, 100, DADO, P.coal, { a: 0.24, bleed: 0.4, layers: 2 }); // years of gloom
+  for (let i = 0; i < 5; i++) {
+    sk.path(wander(sk, sk.r(5, 95), sk.r(6, 22), Math.PI / 2 + sk.j(0.5), 6, 3, 0.6), { w: 0.13, a: 0.5, passes: 1 });
+  }
+  // a crown moulding
+  sk.cover(rectPts(0, 0, 100, 5));
+  sk.washRect(0, 0, 100, 5, P.cream, { a: 0.5, layers: 1 });
+  sk.line(0.8, 5, 99.2, 5, { w: 0.25, a: 0.8 });
+  sk.line(0.8, 3.2, 99.2, 3.2, { w: 0.14, a: 0.6, passes: 1 });
+  // dark panelling below
+  wainscot(sk, P.umber, DADO, { groove: 0, a: 0.85 });
+  for (let x = 3; x < 96; x += 16) sk.rect(x, DADO + 6, 12.5, FLOOR - DADO - 10, { w: 0.18, passes: 1, a: 0.7 });
+}
+
+/** A doorway. Lit, it shows a room beyond with a window; unlit, it is just dark. */
+function doorway(sk, P, x, y, w, h, lit) {
+  const frame = rectPts(x - 2, y - 2, w + 4, h + 2);
+  sk.cover(frame);
+  sk.washPoly(frame, P.umber, { a: 0.9, bleed: 0.08 });
+  const opening = rectPts(x, y, w, h);
+  sk.cover(opening);
+  if (lit) {
+    sk.washPoly(opening, P.glowWarm, { a: 0.7, bleed: 0.05, layers: 2 });
+    const wx = x + w * 0.28;
+    const wy = y + h * 0.16;
+    const pane = rectPts(wx, wy, w * 0.44, h * 0.34);
+    sk.cover(pane);
+    sk.washPoly(pane, P.star, { a: 0.95, bleed: 0.04 });
+    sk.poly(pane, { w: 0.2, passes: 1 });
+    sk.line(wx + w * 0.22, wy, wx + w * 0.22, wy + h * 0.34, { w: 0.16, passes: 1 });
+    sk.line(wx, wy + h * 0.17, wx + w * 0.44, wy + h * 0.17, { w: 0.16, passes: 1 });
+    sk.line(x, y + h * 0.78, x + w, y + h * 0.78, { w: 0.16, passes: 1, a: 0.6 });
+  } else {
+    sk.washPoly(opening, P.coal, { a: 0.95, bleed: 0.05, layers: 3 });
+    sk.hatchPoly(opening, { a: 0.3, gap: 1.1 });
+  }
+  sk.rect(x - 2, y - 2, w + 4, h + 2, { w: 0.4 });
+  sk.rect(x, y, w, h, { w: 0.3 });
+}
+
+/** A two-armed wall light. */
+function sconce(sk, P, x, y) {
+  sk.glow(x, y - 2, 13, 13, P.glowWarm, 0.7);
+  const plate = sk.ellipsePts(x, y + 4, 1.6, 2.6, 14);
+  sk.cover(plate);
+  sk.washPoly(plate, P.mustard, { a: 0.85, bleed: 0.05 });
+  sk.path(plate, { closed: true, w: 0.22, passes: 1 });
+  for (const s of [-1, 1]) {
+    sk.path(
+      [
+        [x, y + 4],
+        [x + s * 2.4, y + 5.2],
+        [x + s * 3.6, y + 2.4],
+      ],
+      { w: 0.3 },
+    );
+    const candle = rectPts(x + s * 3.6 - 0.6, y - 1, 1.2, 3.4);
+    sk.cover(candle);
+    sk.washPoly(candle, P.cream, { a: 0.95, bleed: 0.04 });
+    sk.poly(candle, { w: 0.18, passes: 1 });
+    sk.washEllipse(x + s * 3.6, y - 2, 0.5, 0.9, P.yellow, { a: 1, layers: 1 });
+  }
+}
+
+/** A brass chandelier on a chain, draped in cobweb. */
+function chandelier(sk, P, x, y) {
+  sk.glow(x, y + 6, 22, 16, P.glowWarm, 0.7);
+  sk.line(x, 0.8, x, y, { w: 0.3 });
+  for (let cy = 6; cy < y; cy += 1.5) sk.ellipse(x, cy, 0.35, 0.6, { w: 0.1, passes: 1, a: 0.7 });
+  for (const dx of [-8, -3.2, 3.2, 8]) {
+    sk.path(
+      [
+        [x, y + 5],
+        [x + dx * 0.6, y + 8.5],
+        [x + dx, y + 6],
+      ],
+      { w: 0.28 },
+    );
+    const shade = sk.ellipsePts(x + dx, y + 4.2, 1.7, 2, 14);
+    sk.cover(shade);
+    sk.washPoly(shade, P.star, { a: 0.95, bleed: 0.05 });
+    sk.path(shade, { closed: true, w: 0.2, passes: 1 });
+  }
+  const body = [
+    [x - 1.2, y],
+    [x + 1.2, y],
+    [x + 2, y + 3],
+    [x + 0.8, y + 6.5],
+    [x - 0.8, y + 6.5],
+    [x - 2, y + 3],
+  ];
+  sk.cover(body);
+  sk.washPoly(body, P.mustard, { a: 0.9, bleed: 0.05 });
+  sk.poly(body, { w: 0.25, passes: 1 });
+  for (const dx of [-8, 8]) {
+    sk.path(
+      [
+        [x + dx, y + 6.2],
+        [x + dx * 0.7, y + 12],
+        [x + dx * 0.2, y + 9],
+      ],
+      { w: 0.1, passes: 1, a: 0.5 },
+    );
+  }
+}
+
+/** A tall arched window, a rose worked into its stained glass. */
+function roseWindow(sk, P, x, y, w, h) {
+  const r = w / 2;
+  const cx = x + r;
+  const arch = [[x, y + h], ...sk.ellipsePts(cx, y + r, r, r, 16, Math.PI, 2 * Math.PI), [x + w, y + h]];
+  const frame = arch.map(([px, py]) => [cx + (px - cx) * 1.16, y + h + (py - y - h) * 1.05]);
+  sk.cover(frame);
+  sk.washPoly(frame, P.umber, { a: 0.9, bleed: 0.06 });
+  sk.cover(arch);
+  sk.washPoly(arch, P.night, { a: 0.85, bleed: 0.05 });
+  const ry = y + h * 0.4;
+  // stem and leaves
+  sk.washPath(
+    [
+      [cx, ry + r * 0.5],
+      [cx - 0.6, y + h * 0.88],
+    ],
+    P.green,
+    { w: 0.9, a: 0.9 },
+  );
+  for (const s of [-1, 1]) sk.washEllipse(cx + s * r * 0.4, y + h * 0.68, r * 0.32, r * 0.14, P.green, { a: 0.85, layers: 1 });
+  // petals
+  for (let i = 0; i < 6; i++) {
+    const t = (i / 6) * Math.PI * 2;
+    const px = cx + Math.cos(t) * r * 0.36;
+    const py = ry + Math.sin(t) * r * 0.36;
+    sk.washEllipse(px, py, r * 0.3, r * 0.3, P.maroon, { a: 0.9, layers: 1 });
+    sk.ellipse(px, py, r * 0.3, r * 0.3, { w: 0.14, passes: 1 });
+  }
+  sk.washEllipse(cx, ry, r * 0.24, r * 0.24, P.red, { a: 0.95, layers: 1 });
+  sk.ellipse(cx, ry, r * 0.24, r * 0.24, { w: 0.16, passes: 1 });
+  // the leading
+  sk.line(x, y + h * 0.8, x + w, y + h * 0.8, { w: 0.18, passes: 1 });
+  sk.line(cx, y + h * 0.8, cx, y + h, { w: 0.18, passes: 1 });
+  sk.poly(frame, { w: 0.4 });
+  sk.poly(arch, { w: 0.3 });
+}
+
+/** An oval mirror, cracked from one side. */
+function mirror(sk, P, cx, cy, rx, ry) {
+  const frame = sk.ellipsePts(cx, cy, rx + 1.4, ry + 1.4, 24);
+  sk.cover(frame);
+  sk.washPoly(frame, P.mustard, { a: 0.85, bleed: 0.06 });
+  const glass = sk.ellipsePts(cx, cy, rx, ry, 24);
+  sk.cover(glass);
+  sk.washPoly(glass, P.sky, { a: 0.5, bleed: 0.05 });
+  sk.ellipse(cx, cy, rx + 1.4, ry + 1.4, { w: 0.35 });
+  sk.ellipse(cx, cy, rx, ry, { w: 0.22 });
+  sk.path(
+    [
+      [cx - rx * 0.5, cy - ry * 0.6],
+      [cx - rx * 0.1, cy - ry * 0.1],
+      [cx + rx * 0.3, cy + ry * 0.2],
+      [cx + rx * 0.2, cy + ry * 0.7],
+    ],
+    { w: 0.13, passes: 1 },
+  );
+  sk.line(cx - rx * 0.1, cy - ry * 0.1, cx + rx * 0.6, cy - ry * 0.4, { w: 0.11, passes: 1 });
+}
+
+/** What hangs in the frames: someone, long gone. */
+const portrait = (sk, P) => (x, y, w, h) => {
+  const cx = x + w / 2;
+  sk.washPoly(
+    [
+      [cx - w * 0.34, y + h],
+      [cx - w * 0.22, y + h * 0.62],
+      [cx + w * 0.22, y + h * 0.62],
+      [cx + w * 0.34, y + h],
+    ],
+    P.coal,
+    { a: 0.7, bleed: 0.1, layers: 1 },
+  );
+  sk.washEllipse(cx, y + h * 0.38, w * 0.2, h * 0.17, P.coal, { a: 0.7, layers: 1 });
+  sk.ellipse(cx, y + h * 0.38, w * 0.2, h * 0.17, { w: 0.15, passes: 1 });
+};
+
+/* ------------------------------------------------------------------ */
+/* Pop-up cards                                                         */
+/* ------------------------------------------------------------------ */
+
+/** The staircase: climbs along the right wall to a landing in the corner. */
+function staircase(sk, P) {
+  const N = 7;
+  const tread = 0.26;
+  const rise = 0.2;
+  const D = 0.9;
+  const run = N * tread;
+  const I = Iso.fit(sk, run + 0.26, D, 1.45);
+  const top = (i) => (N - i) * rise; // height of step i, counting down from the landing
+
+  for (let i = 0; i < N; i++) {
+    const x0 = i * tread;
+    const x1 = x0 + tread;
+    const z = top(i);
+    const zn = top(i + 1);
+    I.face([[x0, 0, z], [x1, 0, z], [x1, D, z], [x0, D, z]], P.umber, { a: 0.55 });
+    I.face([[x1, 0, zn], [x1, D, zn], [x1, D, z], [x1, 0, z]], P.umber, { a: 0.85 });
+    // the stair runner
+    I.face([[x0, 0.2, z], [x1, 0.2, z], [x1, 0.7, z], [x0, 0.7, z]], P.maroon, { a: 0.8, w: 0.15 });
+    I.face([[x1, 0.2, zn], [x1, 0.7, zn], [x1, 0.7, z], [x1, 0.2, z]], P.maroon, { a: 0.95, w: 0.15 });
+  }
+
+  // the panelled side of the staircase, in one piece
+  const profile = [[0, 0]];
+  for (let i = 0; i < N; i++) profile.push([i * tread, top(i)], [(i + 1) * tread, top(i)]);
+  profile.push([run, 0]);
+  const panel = profile.map(([x, z]) => I.front(x, z));
+  sk.cover(panel);
+  sk.maskPoly(panel);
+  sk.washPoly(panel, P.umber, { a: 0.9, bleed: 0.1 });
+  sk.hatchPoly(panel, { a: 0.22 });
+  sk.poly(panel, { w: 0.35 });
+  sk.line(...I.front(0.08, top(0) - 0.38), ...I.front(run - 0.36, 0.1), { w: 0.18, passes: 1, a: 0.7 });
+  sk.line(...I.front(0.08, top(0) - 0.38), ...I.front(0.08, 0.1), { w: 0.18, passes: 1, a: 0.7 });
+  sk.line(...I.front(0.08, 0.1), ...I.front(run - 0.36, 0.1), { w: 0.18, passes: 1, a: 0.7 });
+
+  // the banister, all in the plane of the card
+  const railAt = (x) => (N + 0.5) * rise + 0.5 - (rise / tread) * x;
+  const slat = (pts) => {
+    sk.cover(pts);
+    sk.maskPoly(pts, 0.3);
+    sk.washPoly(pts, P.umber, { a: 0.9, bleed: 0.04, layers: 2 });
+    sk.poly(pts, { w: 0.2, passes: 1 });
+  };
+  slat([I.front(-0.02, railAt(0) + 0.08), I.front(0.08, railAt(0) + 0.08), I.front(0.08, top(0)), I.front(-0.02, top(0))]);
+  for (let i = 0; i < N; i++) {
+    for (const k of [0.3, 0.75]) {
+      const x = (i + k) * tread;
+      slat([I.front(x - 0.015, railAt(x)), I.front(x + 0.015, railAt(x)), I.front(x + 0.015, top(i)), I.front(x - 0.015, top(i))]);
+    }
+  }
+  const end = run + 0.1;
+  slat([I.front(0, railAt(0) + 0.035), I.front(end, railAt(end) + 0.035), I.front(end, railAt(end) - 0.035), I.front(0, railAt(0) - 0.035)]);
+  // the newel post at the foot, with its carved cap
+  I.box(run + 0.04, D - 0.15, 0, 0.15, 0.15, 0.82, P.umber);
+  I.box(run + 0.02, D - 0.17, 0.82, 0.19, 0.19, 0.05, P.umber);
+  const [nx, ny] = I.p([run + 0.115, D - 0.075, 0.87]);
+  slat(sk.ellipsePts(nx, ny - 0.06 * I.s, 0.06 * I.s, 0.06 * I.s, 14));
+
+  // vines pouring down the steps and creeping along the rail
+  const spill = [];
+  for (let i = 0; i < N; i++) spill.push(I.p([(i + 0.5) * tread, 0.45 + Math.sin(i * 1.7) * 0.14, top(i)]));
+  spill.push(I.p([run + 0.2, 0.55, 0]), I.p([run + 0.42, 0.75, 0]));
+  tentacle(sk, spill, 5, 1.4, P, { mask: true });
+  const creeper = [];
+  for (let i = 0; i <= 8; i++) {
+    const x = (i / 8) * run;
+    creeper.push(I.front(x, railAt(x) + 0.03 + Math.sin(i * 2.1) * 0.05));
+  }
+  tentacle(sk, creeper, 3.2, 0.9, P, { mask: true });
+}
+
+/** The grandfather clock, stopped. */
+function grandfatherClock(sk, P) {
+  const W = 0.5;
+  const D = 0.34;
+  const I = Iso.fit(sk, W + 0.3, D, 2.3);
+  I.box(0, 0, 0, W, D, 0.48, P.umber);
+  I.box(0.05, 0.03, 0.48, W - 0.1, D - 0.06, 0.98, P.umber);
+  I.box(0, 0, 1.46, W, D, 0.58, P.umber);
+  const peak = [I.front(0, 2.04), I.front(W, 2.04), I.front(W * 0.5, 2.24)];
+  sk.cover(peak);
+  sk.maskPoly(peak);
+  sk.washPoly(peak, P.umber, { a: 0.9, bleed: 0.05 });
+  sk.poly(peak, { w: 0.3 });
+  sk.poly([I.front(0.07, 0.4), I.front(W - 0.07, 0.4), I.front(W - 0.07, 0.08), I.front(0.07, 0.08)], { w: 0.18, passes: 1 });
+
+  // the long door: cracked glass, the pendulum hanging still
+  const door = I.quad([[0.12, D - 0.03, 1.38], [W - 0.12, D - 0.03, 1.38], [W - 0.12, D - 0.03, 0.56], [0.12, D - 0.03, 0.56]]);
+  sk.cover(door);
+  sk.washPoly(door, P.coal, { a: 0.8, bleed: 0.05 });
+  const f = bilinear(door);
+  sk.line(...f(0.5, 0.04), ...f(0.54, 0.72), { w: 0.22, passes: 1, color: P.mustard });
+  const [bx, by] = f(0.54, 0.78);
+  const bob = sk.ellipsePts(bx, by, 0.06 * I.s, 0.06 * I.s, 14);
+  sk.cover(bob);
+  sk.washPoly(bob, P.mustard, { a: 0.95, bleed: 0.04 });
+  sk.path(bob, { closed: true, w: 0.2, passes: 1 });
+  sk.path([f(0.08, 0.2), f(0.4, 0.34), f(0.3, 0.52), f(0.72, 0.66)], { w: 0.13, passes: 1, color: P.paper, a: 0.85 });
+  sk.poly(door, { w: 0.25 });
+
+  // the face
+  const [cx, cy] = I.front(W / 2, 1.75);
+  const r = 0.19 * I.s;
+  const face = sk.ellipsePts(cx, cy, r, r, 24);
+  sk.cover(face);
+  sk.washPoly(face, P.cream, { a: 0.92, bleed: 0.05 });
+  sk.ellipse(cx, cy, r, r, { w: 0.3 });
+  sk.ellipse(cx, cy, r * 0.8, r * 0.8, { w: 0.12, passes: 1, a: 0.6 });
+  for (let i = 0; i < 12; i++) {
+    const t = (i / 12) * Math.PI * 2;
+    sk.line(cx + Math.cos(t) * r * 0.82, cy + Math.sin(t) * r * 0.82, cx + Math.cos(t) * r * 0.95, cy + Math.sin(t) * r * 0.95, {
+      w: 0.14,
+      passes: 1,
+    });
+  }
+  sk.line(cx, cy, cx - r * 0.45, cy - r * 0.35, { w: 0.3 });
+  sk.line(cx, cy, cx + r * 0.1, cy - r * 0.75, { w: 0.25 });
+
+  // a vine has it round the waist
+  tentacle(sk, [I.front(0.72, 0.02), I.front(0.6, 0.4), I.front(0.3, 0.7), I.front(0.08, 1.05), I.front(0.3, 1.42)], 3.2, 0.8, P, { mask: true });
+}
+
+/** A marble-topped hall table with a dead arrangement in an urn. */
+function consoleTable(sk, P) {
+  const I = Iso.fit(sk, 0.9, 0.4, 1.3);
+  legs(I, [[0.04, 0.04], [0.8, 0.04], [0.04, 0.3], [0.8, 0.3]], 0.56, P.umber, 0.06);
+  I.box(0, 0, 0.56, 0.9, 0.4, 0.12, P.umber);
+  sk.poly([I.front(0.2, 0.65), I.front(0.7, 0.65), I.front(0.7, 0.59), I.front(0.2, 0.59)], { w: 0.16, passes: 1 });
+  sk.ellipse(...I.front(0.45, 0.62), 0.5, 0.4, { w: 0.18, passes: 1 });
+  I.box(-0.02, -0.01, 0.68, 0.94, 0.43, 0.05, P.fog);
+  // veins in the marble
+  const z = 0.73;
+  for (const [x0, y0, x1, y1] of [
+    [0.05, 0.3, 0.3, 0.1],
+    [0.3, 0.38, 0.62, 0.15],
+    [0.55, 0.36, 0.86, 0.22],
+  ]) {
+    sk.line(...I.p([x0, y0, z]), ...I.p([x1, y1, z]), { w: 0.12, passes: 1, a: 0.5 });
+  }
+  // an urn of dried stems
+  I.cyl(0.62, 0.2, z, 0.05, 0.05, P.ash);
+  I.cyl(0.62, 0.2, z + 0.05, 0.09, 0.16, P.ash, { rTop: 0.06, top: P.coal, topA: 0.8 });
+  const [ux, uy] = I.p([0.62, 0.2, z + 0.21]);
+  for (const [dx, dy] of [
+    [-5, -9],
+    [-2, -12],
+    [1.5, -13],
+    [4.5, -10],
+    [6.5, -6],
+  ]) {
+    const stem = [
+      [ux, uy],
+      [ux + dx * 0.5, uy + dy * 0.6],
+      [ux + dx, uy + dy],
+    ];
+    sk.maskPath(stem, 1);
+    sk.path(stem, { w: 0.2, passes: 1 });
+    sk.maskPath(
+      [
+        [ux + dx - 0.6, uy + dy],
+        [ux + dx + 0.6, uy + dy],
+      ],
+      1.6,
+    );
+    sk.ellipse(ux + dx, uy + dy, 0.5, 0.5, { w: 0.18, passes: 1 });
+  }
+  // and a vine across the top
+  tentacle(sk, [I.p([-0.05, 0.42, 0.2]), I.p([0.12, 0.4, 0.72]), I.p([0.3, 0.25, 0.74]), I.p([0.42, 0.05, 0.74])], 2.6, 0.7, P, { mask: true });
+}
+
+/** A knot of fat vines growing straight up out of the floorboards. */
+function vineKnot(sk, P) {
+  membrane(sk, 50, 72, 10, P, { mask: true });
+  membrane(sk, 36, 86, 7, P, { mask: true });
+  for (let i = 0; i < 4; i++) {
+    const x = 26 + i * 15 + sk.j(4);
+    const pts = wander(sk, x, 99, -Math.PI / 2 + sk.j(0.5), Math.floor(sk.r(8, 14)), 5.5, 0.42).map(([px, py]) => [
+      Math.min(90, Math.max(10, px)),
+      Math.max(14, py),
+    ]);
+    tentacle(sk, pts, sk.r(9, 13), 1.6, P, { mask: true });
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* The room                                                             */
+/* ------------------------------------------------------------------ */
+
+const upsideDown = {
+  title: 'the upside down',
+  mood: 'a grand staircase, swallowed by vines',
+  upside: true,
+  right(sk, P) {
+    oldWall(sk, P);
+    doorway(sk, P, 3, 22, 11, 40, false); // the landing at the top of the stairs
+    sconce(sk, P, 34, 22);
+    picture(sk, 46, 16, 12, 16, P, P.sage, portrait(sk, P));
+    roseWindow(sk, P, 73, 16, 17, 46);
+    skirting(sk, P.umber);
+    vines(sk, P, 6, { w: 4.4, membranes: 3, spores: 30 });
+    edge(sk);
+  },
+  left(sk, P) {
+    oldWall(sk, P);
+    doorway(sk, P, 7, 28, 17, FLOOR - 28, true);
+    mirror(sk, P, 38, 42, 5.5, 8);
+    chandelier(sk, P, 52, 9);
+    picture(sk, 79, 15, 13, 17, P, P.sage, portrait(sk, P));
+    skirting(sk, P.umber);
+    vines(sk, P, 7, { w: 4.4, membranes: 3, spores: 30 });
+    edge(sk);
+  },
+  floor(sk, P) {
+    planks(sk, P.umber, 0.7);
+    sk.glow(22, 52, 28, 24, P.glowWarm, 0.3); // the pool of light under the chandelier
+    vines(sk, P, 6, { w: 4.8, membranes: 3, spores: 40 });
+    crease(sk);
+  },
+  items: [
+    { draw: staircase, wall: 'right', u: 0.32, v: 0.1215, k: 0.27 },
+    { draw: vineKnot, wall: 'right', u: 0.78, v: 0.54, size: 0.38 },
+    { draw: grandfatherClock, wall: 'left', u: 0.07, v: 0.4, k: 0.27 },
+    { draw: consoleTable, wall: 'left', u: 0.08, v: 0.62, k: 0.25 },
+    { draw: vineKnot, wall: 'left', u: 0.4, v: 0.78, size: 0.36 },
+  ],
+  glows: [
+    { wall: 'right', x: 34, y: 21, w: 28, h: 28, color: 'glowWarm', flicker: 'candle' },
+    { wall: 'left', x: 52, y: 14, w: 44, h: 32, color: 'glowWarm', flicker: 'candle', strength: 0.9 },
+    { wall: 'left', x: 15.5, y: 56, w: 34, h: 62, color: 'glowWarm', strength: 0.35 },
+  ],
+};
+return { upsideDown };
+})();
+
+// ---- src/scenes.js
+const __scenes = (() => {
+// The book's contents: five places in Hawkins, in page order, plus the covers.
+//
+// Each room lives in its own file under rooms/ and provides:
+//   title, mood      the caption
+//   right, left      wall drawings (sk, P)
+//   floor            floor drawing (sk, P)
+//   items            pop-up cards: { draw, wall, u, v, k } (see pieces.js and iso.js)
+//   glows            optional lights on the walls: { wall, x, y, w, h, color, flicker }
+//   lights / upside  flags for the alphabet bulbs and the floating spores
+
+const { byers, ALPHABET } = __rooms_byers;
+const { hideout } = __rooms_hideout;
+const { rainbowRoom } = __rooms_rainbow;
+const { classroom } = __rooms_classroom;
+const { upsideDown } = __rooms_upside;
+const { edge } = __pieces;
+
+
+
+const SCENES = [byers, hideout, rainbowRoom, classroom, upsideDown];
+
+/* ------------------------------------------------------------------ */
+/* Covers                                                               */
+/* ------------------------------------------------------------------ */
+
+function stars(sk, x, y, w, h, n, P) {
+  for (let i = 0; i < n; i++) sk.dot(x + sk.r(0, w), y + sk.r(0, h), sk.r(0.2, 0.55), P.star, sk.r(0.6, 1));
+}
+
+function moon(sk, cx, cy, r, P) {
+  sk.cover(sk.ellipsePts(cx, cy, r, r, 28));
+  sk.washEllipse(cx, cy, r, r, P.star, { a: 0.95 });
+  sk.ellipse(cx, cy, r, r, { w: 0.3 });
+  sk.ellipse(cx - r * 0.3, cy + r * 0.2, r * 0.18, r * 0.15, { w: 0.15, passes: 1, a: 0.6 });
+  sk.ellipse(cx + r * 0.25, cy - r * 0.3, r * 0.12, r * 0.1, { w: 0.15, passes: 1, a: 0.6 });
+}
+
+function drawCover(sk, P) {
+  sk.washRect(0, 0, 100, 100, P.night, { a: 0.9, bleed: 0.3, layers: 3 });
+  stars(sk, 8, 8, 84, 40, 30, P);
+  // spine band
+  sk.washRect(0, 0, 7, 100, P.maroon, { a: 0.85 });
+  sk.line(7, 0.8, 7, 99.2, { w: 0.3 });
+  sk.rect(11, 5, 84, 90, { w: 0.3, color: P.paper, a: 0.7 });
+  // a string of bulbs across the top
+  const wire = [];
+  for (let i = 0; i <= 10; i++) {
+    const x = 14 + i * 7.8;
+    const y = 16 + Math.sin((i / 10) * Math.PI) * 4;
+    wire.push([x, y]);
+  }
+  sk.path(wire, { w: 0.3, color: P.paper, a: 0.8 });
+  const bulbs = [P.bulbRed, P.bulbCyan, P.bulbOrange, P.bulbBlue, P.bulbWhite];
+  wire.forEach(([x, y], i) => {
+    sk.washEllipse(x, y + 2.2, 1.1, 1.6, bulbs[i % bulbs.length], { a: 0.95 });
+    sk.glow(x, y + 2.2, 4, 4, bulbs[i % bulbs.length], 0.5);
+  });
+  sk.text('Hawkins, 1983', 53, 36, 12, { color: P.paper });
+  sk.text('a pop-up book', 53, 45, 6, { color: P.paper, a: 0.85 });
+  // a kid on a bike under the moon
+  moon(sk, 70, 66, 11, P);
+  sk.path(
+    [
+      [20, 84],
+      [48, 80],
+      [90, 84],
+    ],
+    { w: 0.4, color: P.paper, a: 0.8 },
+  );
+  const bx = 38;
+  const by = 78.6;
+  const chalk = { color: P.paper, a: 0.85 };
+  sk.ellipse(bx - 6, by, 3.4, 3.4, { w: 0.35, ...chalk });
+  sk.ellipse(bx + 6, by, 3.4, 3.4, { w: 0.35, ...chalk });
+  sk.path(
+    [
+      [bx - 6, by],
+      [bx - 1, by - 5],
+      [bx + 4, by - 5],
+      [bx + 6, by],
+    ],
+    { w: 0.4, ...chalk },
+  );
+  sk.ellipse(bx, by - 11, 1.6, 1.6, { w: 0.4, ...chalk });
+  sk.path(
+    [
+      [bx, by - 9.5],
+      [bx - 1, by - 5],
+    ],
+    { w: 0.45, ...chalk },
+  );
+  sk.line(bx - 0.2, by - 8.2, bx + 4.6, by - 6.2, { w: 0.35, ...chalk });
+  sk.text('tap to unfold', 53, 90, 5, { color: P.paper, a: 0.75 });
+  edge(sk);
+}
+
+function drawBackCover(sk, P) {
+  sk.washRect(0, 0, 100, 100, P.night, { a: 0.9, bleed: 0.3, layers: 3 });
+  stars(sk, 8, 8, 84, 84, 24, P);
+  sk.washRect(93, 0, 7, 100, P.maroon, { a: 0.85 });
+  sk.line(93, 0.8, 93, 99.2, { w: 0.3 });
+  sk.text('the end, for now', 48, 48, 8, { color: P.paper });
+  sk.text('paper, ink and three.js', 48, 56, 4.5, { color: P.paper, a: 0.7 });
+  edge(sk);
+}
+return { ALPHABET, SCENES, drawCover, drawBackCover };
+})();
+
+// ---- src/main.js
+const { N, L, H, RIGHT, CAMERA_ELEVATION, pageAngles, focusAngle, floorApex, dirOf, smooth, lerp } = __fold;
+const { Sketch } = __sketch;
+const { SCENES, ALPHABET, drawCover, drawBackCover } = __scenes;
+
+/* ---------- tokens ---------- */
+
+const css = getComputedStyle(document.documentElement);
+const token = (name) => css.getPropertyValue(name).trim();
+const P = {
+  paper: token('--paper'),
+  ink: token('--ink'),
+  // woods and neutrals
+  wood: token('--wash-wood'),
+  umber: token('--wash-umber'),
+  coal: token('--wash-coal'),
+  cream: token('--wash-cream'),
+  ash: token('--wash-ash'),
+  fog: token('--wash-fog'),
+  // greens
+  sage: token('--wash-sage'),
+  olive: token('--wash-olive'),
+  moss: token('--wash-moss'),
+  leaf: token('--wash-leaf'),
+  green: token('--wash-green'),
+  // warm colours
+  mustard: token('--wash-mustard'),
+  yellow: token('--wash-yellow'),
+  orange: token('--wash-orange'),
+  rust: token('--wash-rust'),
+  red: token('--wash-red'),
+  rose: token('--wash-rose'),
+  maroon: token('--wash-maroon'),
+  // cool colours
+  sky: token('--wash-sky'),
+  blue: token('--wash-blue'),
+  purple: token('--wash-purple'),
+  night: token('--wash-night'),
+  // the upside down
+  vine: token('--vine'),
+  vineSheen: token('--vine-sheen'),
+  spore: token('--spore'),
+  web: token('--web'),
+  // light
+  star: token('--star'),
+  glowWarm: token('--glow-warm'),
+  glowCool: token('--glow-cool'),
+  bulbRed: token('--bulb-red'),
+  bulbOrange: token('--bulb-orange'),
+  bulbCyan: token('--bulb-cyan'),
+  bulbBlue: token('--bulb-blue'),
+  bulbWhite: token('--bulb-white'),
+  shadow: token('--book-shadow'),
+};
+for (const [name, value] of Object.entries(P)) {
+  if (!value) console.warn(`styles.css has no colour token for "${name}"`);
+}
+
+if (SCENES.length !== N) throw new Error(`fold.js expects ${N} rooms, scenes.js has ${SCENES.length}`);
+
+// Wait for the handwriting font, but never for long and never fatally: if it cannot be
+// fetched, the lettering falls back to a system font and the book still opens.
+await Promise.race([
+  Promise.all([document.fonts.load('600 48px Caveat'), document.fonts.load('700 48px Caveat')]).catch(() => {}),
+  new Promise((resolve) => setTimeout(resolve, 4000)),
+]);
+
+/* ---------- renderer ---------- */
+
+const canvas = document.getElementById('scene');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
+const maxAniso = renderer.capabilities.getMaxAnisotropy();
+
+/* ---------- paper material ---------- */
+
+const PAPER_VERT = /* glsl */ `
+  varying vec2 vUv;
+  varying vec3 vN;
+  void main() {
+    vUv = uv;
+    vN = normalize(mat3(modelMatrix) * normal);
+    gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0);
+  }
+`;
+
+// Toothy paper, watercolour that fades in with uReveal, pen on top, soft light from above.
+const PAPER_FRAG = /* glsl */ `
+  uniform sampler2D uInk;
+  uniform sampler2D uWash;
+  uniform sampler2D uMask;
+  uniform float uReveal;
+  uniform float uSize;
+  uniform vec3 uPaper;
+  varying vec2 vUv;
+  varying vec3 vN;
+
+  float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+  float noise(vec2 p) {
+    vec2 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + 1.0), f.x), f.y);
+  }
+
+  void main() {
+    if (texture2D(uMask, vUv).r < 0.5) discard;
+    vec4 wash = texture2D(uWash, vUv);
+    vec4 ink = texture2D(uInk, vUv);
+
+    // The tooth of the paper, the same size on every sheet whatever size it was drawn at.
+    // It is faded out where it would be finer than a pixel, or it sparkles as the book moves.
+    vec2 p = vUv * uSize;
+    float fine = noise(p * 330.0) * 0.6 + noise(p * 150.0) * 0.4;
+    float tooth = mix(fine, 0.5, smoothstep(0.5, 1.3, max(fwidth(p.x), fwidth(p.y)) * 330.0));
+    float mottle = noise(p * 26.0);
+    vec3 col = uPaper * (0.925 + 0.05 * tooth + 0.035 * mottle);
+
+    // Watercolour is a transparent film: the paper's colour times the paint's, raised to how
+    // much paint there is (textures are premultiplied, so un-premultiply it first). A blurred
+    // copy of the wash says how near the edge of its puddle a point is: where the blur is weaker
+    // than the paint, bare paper is close; where its colour differs, another wash is. Near an
+    // edge pigment gathers in the darker rim of a dried puddle, and next to bare paper the brush
+    // skips the tops of the tooth. Everywhere it settles in the hollows and dries a little uneven.
+    vec4 pool = texture2D(uWash, vUv, 2.0);
+    vec3 hue = wash.a > 0.004 ? max(wash.rgb / wash.a, 0.01) : vec3(1.0);
+    vec3 near = pool.a > 0.004 ? pool.rgb / pool.a : hue;
+    float gap = 1.0 - smoothstep(0.5, 0.92, pool.a / max(wash.a, 0.004));
+    float edge = max(gap, smoothstep(0.03, 0.15, distance(hue, near)));
+    float paint = wash.a * uReveal * 1.15 * (1.0 + 0.6 * edge) * (1.15 - 0.3 * tooth);
+    paint *= (0.82 + 0.22 * noise(p * 5.0) + 0.14 * noise(p * 13.0)) * (1.0 - 0.85 * gap * smoothstep(0.55, 0.8, tooth));
+    col *= pow(hue, vec3(paint));
+    // a fineliner: the ink misses only the deepest hollows of the paper
+    float pen = mix(0.9, 1.0, smoothstep(0.28, 0.55, tooth));
+    col = col * (1.0 - ink.a * pen) + ink.rgb * pen;
+
+    vec3 n = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0);
+    float light = clamp(dot(n, normalize(vec3(-0.35, 0.85, 0.55))), 0.0, 1.0);
+    col *= 0.8 + 0.2 * light;
+
+    gl_FragColor = vec4(col, 1.0);
+    #include <colorspace_fragment>
+  }
+`;
+
+const blank = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1);
+blank.needsUpdate = true;
+
+// Textures are sent to the graphics card as they are made, while the page still says
+// "drawing…". Left to the first frame that shows them, they would all arrive at once
+// and make the book stutter as it opens.
+function texture(source) {
+  const t = new THREE.CanvasTexture(source);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.premultiplyAlpha = true;
+  t.anisotropy = maxAniso;
+  renderer.initTexture(t);
+  return t;
+}
+
+/** A cut-out's shape only needs one channel, a quarter of the memory. */
+function maskTexture(source) {
+  const t = new THREE.CanvasTexture(source);
+  t.format = THREE.RedFormat;
+  t.anisotropy = maxAniso;
+  renderer.initTexture(t);
+  return t;
+}
+
+/** size: how wide the drawing is in the room, so the paper's grain can be the same on every sheet. */
+function paperMaterial(sk, side, size = L) {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uInk: { value: texture(sk.inkCanvas) },
+      uWash: { value: texture(sk.washCanvas) },
+      uMask: { value: sk.maskCanvas ? maskTexture(sk.maskCanvas) : blank },
+      uReveal: { value: 0 },
+      uSize: { value: size },
+      uPaper: { value: new THREE.Color(P.paper) },
+    },
+    vertexShader: PAPER_VERT,
+    fragmentShader: PAPER_FRAG,
+    side,
+  });
+}
+
+/* ---------- baking drawings ---------- */
+
+// Phones get smaller drawings: the same book in roughly half the texture memory.
+const SMALL_SCREEN = Math.min(window.screen.width, window.screen.height) < 600;
+const SIZE = SMALL_SCREEN ? 768 : 1024;
+const CARD = SMALL_SCREEN ? 384 : 512;
+const RIGHT_WALL = 1;
+const LEFT_WALL = 2;
+const FLOOR = 3;
+const CARD_PART = 10;
+
+// Every surface gets its own fixed seed, so the book is drawn the same way each time.
+const seedFor = (logical, part) => 1000 + logical * 97 + part * 13;
+
+const loading = document.querySelector('.loading');
+/** Say what is being drawn, and let the page breathe before the next drawing. */
+function pause(label) {
+  loading.textContent = label;
+  return new Promise((resolve) => {
+    const channel = new MessageChannel();
+    channel.port1.onmessage = () => resolve();
+    channel.port2.postMessage(0);
+  });
+}
+
+/** The part of a card its cut-out actually uses, read from the mask: fractions of the card. */
+function cutoutBounds(maskCanvas) {
+  const n = maskCanvas.width;
+  const data = maskCanvas.getContext('2d').getImageData(0, 0, n, n).data;
+  let top = n;
+  let minX = n;
+  let maxX = 0;
+  for (let y = 0; y < n; y++) {
+    for (let x = 0; x < n; x++) {
+      if (data[(y * n + x) * 4 + 3] <= 127) continue;
+      if (y < top) top = y;
+      if (x < minX) minX = x;
+      if (x > maxX) maxX = x;
+    }
+  }
+  return { height: 1 - top / n, minX: minX / n, maxX: maxX / n };
+}
+
+function bake(draw, seed, size, mask = false) {
+  const sk = new Sketch(size, seed, P, { mask });
+  draw(sk, P);
+  return sk;
+}
+
+/* ---------- the book ---------- */
+
+// Room p (physical) sits between page p and page p+1. The first room after the
+// cover is the one just under it, so logical room j lives in physical slot N-1-j.
+const rooms = Array.from({ length: N }, (_, p) => {
+  const logical = N - 1 - p;
+  return { p, logical, scene: SCENES[logical], mats: [], cards: [], reveal: 0 };
+});
+
+const book = new THREE.Group();
+scene.add(book);
+
+const pageGeo = new THREE.PlaneGeometry(L, H).translate(L / 2, H / 2, 0);
+const pageGeoBack = pageGeo.clone();
+{
+  const uv = pageGeoBack.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setX(i, 1 - uv.getX(i));
+}
+
+// Every baked drawing, by room (in page order) and part, so popup.peek can lay one flat.
+const drawings = SCENES.map(() => ({}));
+
+const pages = [];
+for (let i = 0; i <= N; i++) {
+  await pause(i < N ? `drawing ${rooms[i].scene.title}…` : 'drawing the cover…');
+  const front = i < N ? bake(rooms[i].scene.right, seedFor(rooms[i].logical, RIGHT_WALL), SIZE) : bake(drawCover, 7, SIZE);
+  const back = i > 0 ? bake(rooms[i - 1].scene.left, seedFor(rooms[i - 1].logical, LEFT_WALL), SIZE) : bake(drawBackCover, 11, SIZE);
+  if (i < N) drawings[rooms[i].logical].right = front;
+  if (i > 0) drawings[rooms[i - 1].logical].left = back;
+  const fm = paperMaterial(front, THREE.FrontSide);
+  const bm = paperMaterial(back, THREE.BackSide);
+  if (i < N) rooms[i].mats.push(fm);
+  else fm.uniforms.uReveal.value = 1;
+  if (i > 0) rooms[i - 1].mats.push(bm);
+  else bm.uniforms.uReveal.value = 1;
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(pageGeo, fm), new THREE.Mesh(pageGeoBack, bm));
+  book.add(g);
+  pages.push(g);
+}
+
+for (const room of rooms) {
+  // Floor: two triangles (spine, right wall corner, crease tip) and (spine, tip, left wall corner).
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(18), 3));
+  geo.setAttribute('uv', new THREE.BufferAttribute(new Float32Array([0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1]), 2));
+  drawings[room.logical].floor = bake(room.scene.floor, seedFor(room.logical, FLOOR), SIZE);
+  const mat = paperMaterial(drawings[room.logical].floor, THREE.DoubleSide);
+  room.mats.push(mat);
+  room.floor = new THREE.Mesh(geo, mat);
+  room.floor.frustumCulled = false;
+  book.add(room.floor);
+
+  // Pop-up cards. Each is glued to one half of the floor and stands parallel to that
+  // half's wall, so it rises and folds away with the paper (a parallel fold).
+  await pause(`cutting out ${room.scene.title}…`);
+  for (const [k, item] of room.scene.items.entries()) {
+    const sk = new Sketch(item.small ? CARD / 2 : CARD, seedFor(room.logical, CARD_PART + k), P, {
+      mask: true,
+      unit: item.k,
+      zoom: item.size ? L / item.size : 1,
+    });
+    if (item.wall === 'left') sk.mirror('h');
+    item.draw(sk, P);
+    sk.mirror(null);
+    drawings[room.logical][k] = sk;
+    const anchor = sk.anchor ?? { ox: 50, s: 0, W: 0, D: 0 };
+    const size = item.size ?? (item.k * 100) / anchor.s;
+    const unit = (size * anchor.s) / 100; // room units per object unit
+    const right = item.wall === 'right';
+    const cardMat = paperMaterial(sk, THREE.DoubleSide, size);
+    room.mats.push(cardMat);
+    const geo = new THREE.PlaneGeometry(size, size).translate(0, size / 2, 0);
+    const cut = cutoutBounds(sk.maskCanvas);
+    // One drawing can stand in several places: a row of desks, say.
+    for (const [u, v] of item.at ?? [[item.u, item.v]]) {
+      const mesh = new THREE.Mesh(geo, cardMat);
+      book.add(mesh);
+      // where the card's centre line sits along its wall, measured from the spine
+      const along = (right ? u : v) * L - (anchor.W * unit) / 2 + (0.5 - anchor.ox / 100) * size;
+      // how far the card (the object's front face) stands from its wall when the room is open
+      const depth = (right ? v : u) * L + (anchor.D * unit) / 2;
+      // Paper-engineering rules. A piece's distance from its wall plus its height must fit
+      // inside the page, and it must stay between the spine and the page's outer edge, or
+      // it pokes out of the book when the room folds shut.
+      const outer = right ? along + (cut.maxX - 0.5) * size : along - (cut.minX - 0.5) * size;
+      const inner = right ? along + (cut.minX - 0.5) * size : along - (cut.maxX - 0.5) * size;
+      const over = { top: depth + cut.height * size - H, edge: outer - L, spine: -inner };
+      const bad = Object.entries(over).filter(([, by]) => by > 0.005);
+      if (bad.length) {
+        const how = bad.map(([where, by]) => `${where} ${by.toFixed(2)}`).join(', ');
+        console.warn(`${room.scene.title}: card ${k} sticks out of the folded page (${how})`);
+      }
+      room.cards.push({ mesh, right, along, depth, lift: 0.003 + room.cards.length * 0.0015 });
+    }
+  }
+}
+
+/* ---------- the alphabet lights ---------- */
+
+const GLOW_FRAG = /* glsl */ `
+  uniform vec3 uColor;
+  uniform float uI;
+  varying vec2 vUv;
+  void main() {
+    float d = length(vUv - 0.5) * 2.0;
+    float a = pow(max(0.0, 1.0 - d), 2.0) * uI * 0.8;
+    gl_FragColor = vec4(uColor, a);
+    #include <colorspace_fragment>
+  }
+`;
+const UV_VERT = /* glsl */ `
+  varying vec2 vUv;
+  void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+`;
+
+const lightsRoom = rooms.find((r) => r.scene.lights);
+const bulbPalette = [P.bulbRed, P.bulbCyan, P.bulbOrange, P.bulbBlue, P.bulbWhite].map((c) => new THREE.Color(c));
+const bulbGeo = new THREE.CircleGeometry(0.013, 14);
+const glowGeo = new THREE.PlaneGeometry(0.13, 0.13);
+const bulbs = ALPHABET.map((l, i) => {
+  const color = bulbPalette[(i * 3) % bulbPalette.length];
+  const core = new THREE.Mesh(bulbGeo, new THREE.MeshBasicMaterial({ color: color.clone() }));
+  const glow = new THREE.Mesh(
+    glowGeo,
+    new THREE.ShaderMaterial({
+      uniforms: { uColor: { value: color }, uI: { value: 0 } },
+      vertexShader: UV_VERT,
+      fragmentShader: GLOW_FRAG,
+      transparent: true,
+      depthWrite: false,
+    }),
+  );
+  const x = (l.bx / 100) * L;
+  const y = (1 - l.by / 100) * H;
+  core.position.set(x, y, 0.005);
+  glow.position.set(x, y, 0.004);
+  pages[lightsRoom.p].add(glow, core);
+  return { core, glow, color };
+});
+
+const letterIndex = Object.fromEntries(ALPHABET.map((l, i) => [l.ch, i]));
+const WORDS = ['hi', 'run', 'right here'];
+const spell = { queue: [], t: 0, idle: 2.5, word: 0 };
+const STEP = 0.85;
+
+function spellOut(text) {
+  const q = [];
+  for (const ch of text.toUpperCase()) {
+    const idx = ch in letterIndex ? letterIndex[ch] : -1;
+    if (idx === -1 && q[q.length - 1] === -1) continue;
+    q.push(idx);
+  }
+  spell.queue = q;
+  spell.t = 0;
+  spell.idle = 0;
+}
+
+function updateLights(dt, t, reveal) {
+  const on = reveal > 0.05;
+  for (const b of bulbs) {
+    b.core.visible = on;
+    b.glow.visible = on;
+  }
+  if (!on) return;
+  let lit = -2;
+  if (spell.queue.length) {
+    spell.t += dt;
+    const k = Math.floor(spell.t / STEP);
+    if (k >= spell.queue.length) {
+      spell.queue = [];
+    } else if (spell.t % STEP < STEP * 0.7) {
+      lit = spell.queue[k];
+    } else {
+      lit = -1;
+    }
+  } else {
+    spell.idle += dt;
+    if (spell.idle > 5) spellOut(WORDS[spell.word++ % WORDS.length]);
+  }
+  bulbs.forEach((b, i) => {
+    let k;
+    if (lit !== -2) {
+      k = i === lit ? 1 : 0.06;
+    } else {
+      // idle: an uneasy flicker
+      const flick = Math.sin(t * 2.7 + i * 1.9) * Math.sin(t * 0.9 + i * 0.7);
+      k = 0.3 + 0.45 * Math.max(0, flick);
+    }
+    k *= reveal;
+    b.core.material.color.copy(b.color).multiplyScalar(0.3 + 0.7 * k);
+    b.glow.material.uniforms.uI.value = k;
+  });
+}
+
+/* ---------- lamps, strip lights and windows that glow ---------- */
+
+// How each kind of light behaves over time: t in seconds, i tells the lights apart.
+const FLICKER = {
+  steady: () => 1,
+  candle: (t, i) => 0.78 + 0.22 * Math.sin(t * 7.3 + i * 2.1) * Math.sin(t * 3.1 + i),
+  // a fluorescent tube: steady, with the odd stutter
+  tube: (t, i) => (Math.sin(t * 0.83 + i * 3.7) > 0.965 && Math.sin(t * 47) < 0 ? 0.45 : 1),
+};
+
+const glowUnit = new THREE.PlaneGeometry(1, 1);
+for (const room of rooms) {
+  room.glows = (room.scene.glows ?? []).map((g, i) => {
+    const right = g.wall === 'right';
+    const mesh = new THREE.Mesh(
+      glowUnit,
+      new THREE.ShaderMaterial({
+        uniforms: { uColor: { value: new THREE.Color(P[g.color]) }, uI: { value: 0 } },
+        vertexShader: UV_VERT,
+        fragmentShader: GLOW_FRAG,
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      }),
+    );
+    mesh.scale.set((g.w / 100) * L, (g.h / 100) * H, 1);
+    // A right wall is the front of page p. A left wall is the back of page p + 1, where x runs the other way.
+    mesh.position.set(((right ? g.x : 100 - g.x) / 100) * L, (1 - g.y / 100) * H, right ? 0.004 : -0.004);
+    pages[right ? room.p : room.p + 1].add(mesh);
+    return { mesh, flicker: FLICKER[g.flicker ?? 'steady'], strength: g.strength ?? 0.8, i };
+  });
+}
+
+function updateGlows(t) {
+  for (const room of rooms) {
+    for (const g of room.glows) {
+      g.mesh.visible = room.reveal > 0.03;
+      if (g.mesh.visible) g.mesh.material.uniforms.uI.value = room.reveal * g.strength * g.flicker(t, g.i);
+    }
+  }
+}
+
+/* ---------- spores in the upside down ---------- */
+
+const sporeRoom = rooms.find((r) => r.scene.upside);
+const SPORES = 80;
+const sporeSeed = Array.from({ length: SPORES }, () => [Math.random(), Math.random(), Math.random(), Math.random() * 6.28]);
+const sporeGeo = new THREE.BufferGeometry();
+sporeGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(SPORES * 3), 3));
+const sporeDot = document.createElement('canvas');
+sporeDot.width = sporeDot.height = 32;
+{
+  const c = sporeDot.getContext('2d');
+  c.fillStyle = P.spore;
+  for (let r = 15; r > 2; r -= 2) {
+    c.globalAlpha = 0.12;
+    c.beginPath();
+    c.arc(16, 16, r, 0, Math.PI * 2);
+    c.fill();
+  }
+}
+const sporeTex = new THREE.CanvasTexture(sporeDot);
+sporeTex.colorSpace = THREE.SRGBColorSpace;
+const spores = new THREE.Points(
+  sporeGeo,
+  new THREE.PointsMaterial({ size: 0.028, map: sporeTex, transparent: true, depthWrite: false, opacity: 0 }),
+);
+spores.frustumCulled = false;
+book.add(spores);
+
+function updateSpores(t, phi) {
+  const reveal = sporeRoom ? sporeRoom.reveal : 0;
+  spores.visible = reveal > 0.05;
+  if (!spores.visible) return;
+  spores.material.opacity = reveal;
+  const dA = dirOf(phi[sporeRoom.p]);
+  const dB = dirOf(phi[sporeRoom.p + 1]);
+  const pos = sporeGeo.attributes.position;
+  sporeSeed.forEach(([u0, v0, y0, ph], i) => {
+    const u = 0.05 + 0.9 * u0 + Math.sin(t * 0.12 + ph) * 0.015;
+    const v = 0.05 + 0.9 * v0 + Math.cos(t * 0.1 + ph) * 0.015;
+    const y = 0.02 + ((y0 + t * 0.006 * (0.5 + u0)) % 1) * 0.9 * H;
+    pos.setXYZ(i, (dA[0] * u + dB[0] * v) * L, y, (dA[2] * u + dB[2] * v) * L);
+  });
+  pos.needsUpdate = true;
+}
+
+/* ---------- soft shadow under the book ---------- */
+
+const shadow = new THREE.Mesh(
+  new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
+  new THREE.ShaderMaterial({
+    uniforms: { uColor: { value: new THREE.Color(P.shadow) }, uOpacity: { value: 0.28 } },
+    vertexShader: UV_VERT,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uColor;
+      uniform float uOpacity;
+      varying vec2 vUv;
+      void main() {
+        float d = length((vUv - 0.5) * 2.0);
+        gl_FragColor = vec4(uColor, (1.0 - smoothstep(0.2, 1.0, d)) * uOpacity);
+        #include <colorspace_fragment>
+      }
+    `,
+    transparent: true,
+    depthWrite: false,
+  }),
+);
+shadow.position.y = -0.003;
+shadow.renderOrder = -2;
+scene.add(shadow);
+
+// Contact shadow: the book's real footprint on the table (spine, page corners, floor tips),
+// with a soft rim. It changes shape as the pages fold.
+const OUTLINE = 2 * N + 2;
+const fanGeo = new THREE.BufferGeometry();
+fanGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array((1 + 2 * OUTLINE) * 3), 3));
+{
+  const alpha = new Float32Array(1 + 2 * OUTLINE).fill(1);
+  alpha.fill(0, 1 + OUTLINE);
+  fanGeo.setAttribute('alpha', new THREE.BufferAttribute(alpha, 1));
+  const index = [];
+  for (let j = 0; j < OUTLINE; j++) {
+    const n = (j + 1) % OUTLINE;
+    index.push(0, 1 + j, 1 + n);
+    index.push(1 + j, 1 + OUTLINE + j, 1 + OUTLINE + n, 1 + j, 1 + OUTLINE + n, 1 + n);
+  }
+  fanGeo.setIndex(index);
+}
+const fanShadow = new THREE.Mesh(
+  fanGeo,
+  new THREE.ShaderMaterial({
+    uniforms: { uColor: { value: new THREE.Color(P.shadow) }, uOpacity: { value: 0 } },
+    vertexShader: /* glsl */ `
+      attribute float alpha;
+      varying float vAlpha;
+      void main() { vAlpha = alpha; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uColor;
+      uniform float uOpacity;
+      varying float vAlpha;
+      void main() {
+        gl_FragColor = vec4(uColor, smoothstep(0.0, 1.0, vAlpha) * uOpacity);
+        #include <colorspace_fragment>
+      }
+    `,
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  }),
+);
+fanShadow.frustumCulled = false;
+fanShadow.renderOrder = -1;
+scene.add(fanShadow);
+
+function updateFanShadow(phi, tips, o) {
+  const pts = [[0, 0]];
+  for (let i = 0; i <= N; i++) {
+    const d = dirOf(phi[i]);
+    pts.push([d[0] * L, d[2] * L]);
+    if (i < N) pts.push([tips[i][0], tips[i][2]]);
+  }
+  const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length;
+  const cz = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+  const pos = fanGeo.attributes.position;
+  pos.setXYZ(0, cx, -0.002, cz);
+  pts.forEach(([x, z], j) => {
+    const dx = x - cx;
+    const dz = z - cz;
+    const len = Math.hypot(dx, dz) || 1;
+    pos.setXYZ(1 + j, x, -0.002, z);
+    pos.setXYZ(1 + OUTLINE + j, x + (dx / len) * 0.3, -0.002, z + (dz / len) * 0.3);
+  });
+  pos.needsUpdate = true;
+  fanShadow.material.uniforms.uOpacity.value = 0.26 * o;
+}
+
+/* ---------- state and animation ---------- */
+
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const state = { open: 0, openT: 0, vOpen: 0, q: 0, qT: 0, vq: 0, dragging: false };
+const CLOSED_ANGLE = 1.3;
+const FLAT = 0.9; // a room shut to this angle (radians) has its pieces folded flat against its walls
+
+/** Critically damped spring: eases in and out, never overshoots. Returns [value, velocity]. */
+function damp(value, target, velocity, smoothTime, dt) {
+  const omega = 2 / smoothTime;
+  const x = omega * dt;
+  const decay = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
+  const change = value - target;
+  const temp = (velocity + omega * change) * dt;
+  return [target + (change + temp) * decay, (velocity - omega * temp) * decay];
+}
+
+function layout(t, dt) {
+  const f = N - 1 - state.q;
+  const o = smooth(state.open);
+  const phi = pageAngles(f, o);
+  pages.forEach((g, i) => {
+    g.rotation.y = -phi[i];
+  });
+
+  const tips = [];
+  for (const room of rooms) {
+    const a = phi[room.p];
+    const b = phi[room.p + 1];
+    const tip = floorApex(a, b);
+    tips.push(tip);
+    const dA = dirOf(a);
+    const dB = dirOf(b);
+    const pos = room.floor.geometry.attributes.position;
+    const pts = [[0, 0.001, 0], [dA[0] * L, 0.001, dA[2] * L], tip, [0, 0.001, 0], tip, [dB[0] * L, 0.001, dB[2] * L]];
+    pts.forEach((pt, i) => pos.setXYZ(i, pt[0], pt[1], pt[2]));
+    pos.needsUpdate = true;
+    room.floor.geometry.computeVertexNormals();
+
+    room.reveal = smooth(1 - Math.abs(room.p - f)) * smooth((o - 0.55) / 0.45);
+    for (const m of room.mats) m.uniforms.uReveal.value = room.reveal;
+
+    // Each floor half hinges on the bottom edge of its wall. A card glued to it at
+    // distance d from the wall stays upright and parallel to the wall: as the half tilts
+    // up by an angle t, the card moves in to d·cos(t) and rides up to d·sin(t), ending
+    // flat against the wall when the room shuts. The tilt comes from the crease tip.
+    // Pieces fold back against their wall while the room is still well open, as a
+    // pop-up's do, instead of riding the floor up into the air or into the facing page.
+    const pop = smooth((b - a - FLAT) / (RIGHT - FLAT));
+    const inA = [-Math.sin(a), Math.cos(a)]; // into the room, square to the right wall
+    const inB = [Math.sin(b), -Math.cos(b)]; // into the room, square to the left wall
+    const reach = tip[0] * inA[0] + tip[2] * inA[1];
+    const span = Math.hypot(reach, tip[1]) || 1;
+    const cosT = reach / span;
+    const sinT = tip[1] / span;
+    for (const c of room.cards) {
+      const wall = c.right ? dA : dB;
+      const inward = c.right ? inA : inB;
+      const d = c.depth * pop;
+      const off = Math.max(d * cosT, c.lift);
+      c.mesh.visible = b - a > 0.03;
+      c.mesh.position.set(wall[0] * c.along + inward[0] * off, d * sinT + 0.002, wall[2] * c.along + inward[1] * off);
+      c.mesh.rotation.y = c.right ? -a : Math.PI - b;
+    }
+  }
+  updateFanShadow(phi, tips, o);
+
+  updateLights(dt, t, lightsRoom.reveal);
+  updateGlows(t);
+  updateSpores(t, phi);
+
+  // Camera: from a three-quarter view of the cover to looking into the focused room.
+  const aspect = camera.aspect;
+  const angle = lerp(CLOSED_ANGLE, focusAngle(phi, f), o);
+  const dir = dirOf(angle);
+  const dist = lerp(Math.max(3.4, 2.2 / aspect), Math.max(4.1, 4.3 / aspect), o);
+  const elev = lerp(0.3, CAMERA_ELEVATION, o);
+  const target = new THREE.Vector3(lerp(0.5, dir[0] * 0.5, o), lerp(0.5, 0.34, o), lerp(0, dir[2] * 0.5, o));
+  camera.position.set(
+    target.x + dir[0] * dist * Math.cos(elev),
+    target.y + dist * Math.sin(elev),
+    target.z + dir[2] * dist * Math.cos(elev),
+  );
+  camera.lookAt(target);
+
+  // The soft blob only grounds the closed book; the footprint shadow takes over as it opens.
+  shadow.position.set(0.5, -0.003, 0.03);
+  shadow.scale.set(1.4, 1, 0.35);
+  shadow.material.uniforms.uOpacity.value = 0.28 * (1 - o);
+}
+
+// How far above the middle of the screen the book sits (a share of the screen's height),
+// so it stays clear of the room's name below it.
+const LIFT = 0.08;
+
+function resize() {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.setViewOffset(w, h, 0, h * LIFT, w, h); // shifts the picture up; it also updates the projection
+}
+window.addEventListener('resize', resize);
+resize();
+
+/* ---------- UI ---------- */
+
+const ui = {
+  title: document.getElementById('title'),
+  mood: document.getElementById('mood'),
+  caption: document.getElementById('caption'),
+  prev: document.getElementById('prev'),
+  next: document.getElementById('next'),
+};
+const upsideLogical = SCENES.findIndex((s) => s.upside);
+
+function openBook() {
+  state.openT = 1;
+  state.qT = 0;
+}
+function closeBook() {
+  state.openT = 0;
+  state.qT = 0;
+}
+function go(step) {
+  if (state.openT === 0) {
+    if (step > 0) openBook();
+    return;
+  }
+  const q = Math.round(state.qT) + step;
+  if (q < 0) closeBook();
+  else state.qT = Math.min(N - 1, q);
+}
+
+ui.prev.addEventListener('click', () => go(-1));
+ui.next.addEventListener('click', () => go(1));
+
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowRight') go(1);
+  else if (e.key === 'ArrowLeft') go(-1);
+  else if (e.key === 'Enter' && state.openT === 0) openBook();
+  else if (e.key === 'Escape') closeBook();
+});
+
+let drag = null;
+canvas.addEventListener('pointerdown', (e) => {
+  drag = { x: e.clientX, q0: state.qT, moved: false };
+  canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (!drag) return;
+  const dx = e.clientX - drag.x;
+  if (Math.abs(dx) > 6) drag.moved = true;
+  if (drag.moved && state.openT === 1) {
+    state.dragging = true;
+    state.qT = Math.min(N - 1, Math.max(0, drag.q0 - dx / (window.innerWidth * 0.28)));
+  }
+});
+function endDrag() {
+  if (!drag) return;
+  if (!drag.moved && state.openT === 0) openBook();
+  if (state.dragging) state.qT = Math.round(state.qT);
+  drag = null;
+  state.dragging = false;
+}
+canvas.addEventListener('pointerup', endDrag);
+canvas.addEventListener('pointercancel', endDrag);
+
+let shown = -1;
+function updateUI() {
+  const isOpen = state.openT === 1 && state.open > 0.8;
+  const room = Math.round(state.qT);
+  document.body.dataset.open = String(isOpen);
+  document.body.dataset.upside = String(isOpen && Math.round(state.q) === upsideLogical);
+  if (isOpen && room !== shown) {
+    shown = room;
+    ui.title.textContent = SCENES[room].title;
+    ui.mood.textContent = SCENES[room].mood;
+    ui.caption.classList.remove('is-in');
+    void ui.caption.offsetWidth; // restart the fade
+    ui.caption.classList.add('is-in');
+  }
+  if (!isOpen) shown = -1;
+  ui.prev.setAttribute('aria-label', room === 0 ? 'Close the book' : 'Previous room');
+  ui.next.disabled = room >= N - 1;
+}
+
+/* ---------- loop ---------- */
+
+// Handy from the console while drawing rooms:
+//   popup.jump(3)            snap to a room
+//   popup.peek(0, 'right')   lay one drawing flat on screen ('right', 'left', 'floor' or a card number);
+//                            popup.peek(0, 2, { x: 50, y: 0, zoom: 2 }) looks closer, popup.peek() puts it away
+window.popup = {
+  state,
+  jump(room) {
+    state.openT = state.open = 1;
+    state.qT = state.q = room;
+    state.vOpen = state.vq = 0;
+  },
+  peek(room, part, { x = 0, y = 0, zoom = 1 } = {}) {
+    let view = document.getElementById('peek');
+    if (room === undefined) {
+      if (view) view.remove();
+      return;
+    }
+    if (!view) {
+      view = document.createElement('canvas');
+      view.id = 'peek';
+      document.body.append(view);
+    }
+    const sk = drawings[room][part];
+    const n = sk.inkCanvas.width;
+    view.width = view.height = n;
+    const c = view.getContext('2d');
+    const from = [(x / 100) * n, (y / 100) * n, n / zoom, n / zoom];
+    c.fillStyle = P.paper;
+    c.fillRect(0, 0, n, n);
+    c.drawImage(sk.washCanvas, ...from, 0, 0, n, n);
+    c.drawImage(sk.inkCanvas, ...from, 0, 0, n, n);
+    if (sk.maskCanvas) {
+      c.globalCompositeOperation = 'destination-in';
+      c.drawImage(sk.maskCanvas, ...from, 0, 0, n, n);
+    }
+  },
+};
+
+renderer.compile(scene, camera); // build the shaders now rather than on the first frame
+document.body.dataset.ready = 'true';
+performance.mark('book-ready'); // performance.getEntriesByName('book-ready') says how long the drawing took
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  const quick = reduceMotion ? 0.35 : 1;
+  [state.open, state.vOpen] = damp(state.open, state.openT, state.vOpen, 0.5 * quick, dt);
+  [state.q, state.vq] = damp(state.q, state.qT, state.vq, (state.dragging ? 0.07 : 0.38) * quick, dt);
+  layout(now / 1000, dt);
+  renderer.render(scene, camera);
+  updateUI();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+  </body>
+</html>

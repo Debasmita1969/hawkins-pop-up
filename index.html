@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hawkins pop-up</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400..700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+          "roughjs": "https://cdn.jsdelivr.net/npm/roughjs@4.6.6/bundled/rough.esm.js"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <main class="stage">
+      <canvas id="scene" aria-label="A pop-up book of Hawkins. Five rooms fold out one at a time."></canvas>
+
+      <p class="loading">drawing Hawkins…</p>
+
+      <div class="caption" id="caption" aria-live="polite">
+        <p class="caption-title" id="title"></p>
+        <p class="caption-mood" id="mood"></p>
+      </div>
+
+      <button class="nav nav-prev" id="prev" type="button" aria-label="Previous room">
+        <svg viewBox="0 0 48 32" aria-hidden="true"><path d="M44 16.5 C 32 15, 18 17.5, 5 16" /><path d="M14 7 L 4.5 16 L 14.5 25" /></svg>
+      </button>
+      <button class="nav nav-next" id="next" type="button" aria-label="Next room">
+        <svg viewBox="0 0 48 32" aria-hidden="true"><path d="M4 16 C 16 17.5, 30 15, 43 16.5" /><path d="M34 7 L 43.5 16.5 L 33.5 25" /></svg>
+      </button>
+    </main>
+    <script>
+      // If the book cannot load (no connection for three.js, no WebGL), say so on the page
+      // instead of leaving "drawing…" up for ever. A failed font or stylesheet is not fatal.
+      const loadFailed = (event) => {
+        const from = event.target;
+        if (document.body.dataset.ready || (from instanceof Element && from.tagName !== 'SCRIPT')) return;
+        document.querySelector('.loading').textContent = "couldn't load the book. check your connection, then reload.";
+      };
+      window.addEventListener('error', loadFailed, true);
+      window.addEventListener('unhandledrejection', loadFailed);
+    </script>
+    <script type="module" src="src/main.js"></script>
+  </body>
+</html>

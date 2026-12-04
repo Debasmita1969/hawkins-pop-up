@@ -1,0 +1,280 @@
+/* ---------- tokens ---------- */
+
+:root {
+  /* paper and ink */
+  --paper: #f6efe1;
+  --ink: #1f2440;
+
+  /* watercolour washes: woods and neutrals */
+  --wash-wood: #b98a5e;
+  --wash-umber: #5e3d2b;
+  --wash-coal: #2c2a31;
+  --wash-cream: #efe0bf;
+  --wash-ash: #9a9aa6;
+  --wash-fog: #c7ccd4;
+
+  /* greens */
+  --wash-sage: #9db39a;
+  --wash-olive: #8c8f4a;
+  --wash-moss: #5d7a4e;
+  --wash-leaf: #7fa65a;
+  --wash-green: #4f9a5b;
+
+  /* warm colours */
+  --wash-mustard: #d9a93f;
+  --wash-yellow: #f0cb4c;
+  --wash-orange: #e08a3c;
+  --wash-rust: #a4462f;
+  --wash-red: #c8372f;
+  --wash-rose: #d98c8c;
+  --wash-maroon: #7d2638;
+
+  /* cool colours */
+  --wash-sky: #9fb6cf;
+  --wash-blue: #3f66c9;
+  --wash-purple: #5b4a94;
+  --wash-night: #232b4d;
+
+  /* the upside down */
+  --vine: #261722;
+  --vine-sheen: #7a5a72;
+  --spore: #e9dccb;
+  --web: #bfa67e;
+
+  /* light */
+  --star: #fff4cf;
+  --glow-warm: #ffb648;
+  --glow-cool: #e4f3ff;
+
+  /* christmas lights */
+  --bulb-red: #ff4d4f;
+  --bulb-orange: #ff9d2e;
+  --bulb-cyan: #35c9e8;
+  --bulb-blue: #4a7dff;
+  --bulb-white: #fff1c9;
+
+  /* page */
+  --bg: #ebe3d3;
+  --bg-upside: #1b0f14;
+  --text: #2a2540;
+  --text-soft: #6b6478;
+  --text-on-dark: #efe4d2;
+  --text-soft-on-dark: #b9a6a6;
+  --book-shadow: #3b2a1e;
+
+  --font-hand: 'Caveat', cursive;
+  --font-body: system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #17141c;
+    --text: #efe4d2;
+    --text-soft: #a99fb3;
+    --book-shadow: #000000;
+  }
+}
+
+/* ---------- page ---------- */
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  overflow: hidden;
+  transition:
+    background-color 1.2s var(--ease),
+    color 1.2s var(--ease);
+  --fg: var(--text);
+  --fg-soft: var(--text-soft);
+}
+
+body[data-upside='true'] {
+  background: var(--bg-upside);
+  --fg: var(--text-on-dark);
+  --fg-soft: var(--text-soft-on-dark);
+}
+
+.stage {
+  position: fixed;
+  inset: 0;
+}
+
+#scene {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  touch-action: none;
+}
+
+body[data-open='true'] #scene {
+  cursor: grab;
+}
+
+body[data-open='true'] #scene:active {
+  cursor: grabbing;
+}
+
+.loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 0 var(--space-4);
+  font-family: var(--font-hand);
+  font-size: 28px;
+  text-align: center;
+  color: var(--text-soft);
+  pointer-events: none;
+}
+
+body[data-ready='true'] .loading {
+  display: none;
+}
+
+/* a drawing laid flat for inspection: see popup.peek in main.js */
+#peek {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(98vw, 98vh);
+  height: min(98vw, 98vh);
+  z-index: 5;
+}
+
+/* ---------- caption ---------- */
+
+.caption {
+  position: absolute;
+  left: 50%;
+  bottom: var(--space-6);
+  transform: translateX(-50%);
+  width: min(560px, calc(100% - 2 * var(--space-4)));
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s var(--ease);
+}
+
+body[data-open='true'] .caption {
+  opacity: 1;
+}
+
+.caption.is-in {
+  animation: caption-in 0.6s var(--ease);
+}
+
+@keyframes caption-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 6px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+.caption-title {
+  margin: 0;
+  font-family: var(--font-hand);
+  font-weight: 700;
+  font-size: clamp(30px, 5vw, 44px);
+  line-height: 1;
+  color: var(--fg);
+}
+
+.caption-mood {
+  margin: var(--space-2) 0 0;
+  font-family: var(--font-hand);
+  font-size: clamp(18px, 2.6vw, 24px);
+  color: var(--fg-soft);
+}
+
+/* ---------- controls ---------- */
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+.nav {
+  position: absolute;
+  top: 50%;
+  width: 64px;
+  height: 44px;
+  padding: var(--space-2);
+  border: 0;
+  background: none;
+  color: var(--fg);
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-50%);
+  transition:
+    opacity 0.3s var(--ease),
+    transform 0.2s var(--ease);
+}
+
+.nav svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.nav-prev {
+  left: max(var(--space-4), 6vw);
+}
+
+.nav-next {
+  right: max(var(--space-4), 6vw);
+}
+
+.nav:hover:not(:disabled) {
+  transform: translateY(-50%) scale(1.08);
+}
+
+.nav:disabled {
+  opacity: 0.2 !important;
+  cursor: default;
+}
+
+body[data-open='true'] .nav {
+  opacity: 0.85;
+  pointer-events: auto;
+}
+
+@media (max-width: 640px) {
+  .nav {
+    top: auto;
+    bottom: 120px;
+    transform: none;
+  }
+  .nav:hover:not(:disabled) {
+    transform: scale(1.08);
+  }
+}
