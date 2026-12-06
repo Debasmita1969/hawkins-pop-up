@@ -6,6 +6,7 @@ Unofficial fan art of _Stranger Things_, made for fun. Not affiliated with or en
 
 ## Open it
 
+- **Online:** [debasmita1969.github.io/hawkins-pop-up](https://debasmita1969.github.io/hawkins-pop-up/)
 - **No setup:** download `hawkins-pop-up.html` and open it in a browser. It needs an internet connection for three.js, rough.js and the Caveat font.
 - **From the source:** serve this folder, for example with `python3 -m http.server 5173`, and open http://localhost:5173.
 
@@ -22,4 +23,4 @@ Tap the cover to open the book. Drag, or use the ← → arrows on screen or on 
 
 ## Credits
 
-Inspired by [unfold](https://github.com/Dksie09/unfold) by Dakshie. Built with [three.js](https://threejs.org) and [rough.js](https://roughjs.com). Handwriting in [Caveat](https://fonts.google.com/specimen/Caveat).
+Inspired by [unfold](https://github.com/Dksie09/unfold) by Dakshi Goel. The fold geometry in `src/fold.js` is adapted from unfold's, under its MIT licence, which is copied at the top of that file. The pen-and-wash look takes its cue from [claude-drawing-skill](https://github.com/cloveric/claude-drawing-skill) by cloveric. Built with [three.js](https://threejs.org) and [rough.js](https://roughjs.com). Handwriting in [Caveat](https://fonts.google.com/specimen/Caveat).
